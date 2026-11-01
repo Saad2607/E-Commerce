@@ -3,11 +3,11 @@ const sendEmail = require("../config/email");
 const User = require("../models/User");
 const Product = require("../models/Product");
 const generateInvoice = require("../utils/generateInvoice");
-const { orderStatusTemplate } = require("../utils/emailTemplates");
+const { orderStatusTemplate, orderTemplate } = require("../utils/emailTemplates");
 
 const VALID_STATUSES = ["Pending", "Shipped", "Out for Delivery", "Delivered"];
 
-// Create Order (unpaid — cart cleared and confirmation email sent after payment)
+// Create Order (handles online payment setup or immediate Cash on Delivery)
 exports.createOrder = async (req, res) => {
     try {
         const { orderItems, shippingAddress, paymentMethod } = req.body;
@@ -42,15 +42,66 @@ exports.createOrder = async (req, res) => {
             });
         }
 
+        const isCashOnDelivery =
+            paymentMethod === "Cash on Delivery" ||
+            paymentMethod === "COD";
+
         const order = new Order({
             user: req.user._id,
             orderItems: validatedItems,
             shippingAddress,
             paymentMethod: paymentMethod || "Razorpay",
             totalPrice,
+            isPaid: false,
+            status: "Pending",
         });
 
         const createdOrder = await order.save();
+
+        // For Cash on Delivery, confirm order immediately, deduct stock, clear cart, and send confirmation email
+        if (isCashOnDelivery) {
+            for (const item of createdOrder.orderItems) {
+                await Product.findByIdAndUpdate(item.product, {
+                    $inc: { stock: -item.qty },
+                });
+            }
+
+            const user = await User.findById(req.user._id);
+            if (user) {
+                user.cart = [];
+                await user.save();
+            }
+
+            let emailSent = false;
+            try {
+                const attachments = [];
+                try {
+                    const pdfBuffer = await generateInvoice(createdOrder, user);
+                    attachments.push({
+                        filename: `QuickKart-Invoice-${createdOrder._id}.pdf`,
+                        content: pdfBuffer,
+                    });
+                } catch (pdfErr) {
+                    console.error("Invoice PDF generation failed:", pdfErr.message);
+                }
+
+                await sendEmail(
+                    user.email,
+                    "Order Confirmed (Cash on Delivery) — QuickKart 📦",
+                    orderTemplate(createdOrder, user, "CASH_ON_DELIVERY"),
+                    attachments
+                );
+                emailSent = true;
+            } catch (emailErr) {
+                console.error("COD order confirmation email failed:", emailErr.message);
+            }
+
+            return res.status(201).json({
+                ...createdOrder.toObject(),
+                isCod: true,
+                emailSent,
+            });
+        }
 
         res.status(201).json(createdOrder);
     } catch (error) {
@@ -81,8 +132,10 @@ exports.getOrderInvoice = async (req, res) => {
         if (order.user.toString() !== req.user._id.toString()) {
             return res.status(403).json({ msg: "Not authorized" });
         }
-        if (!order.isPaid) {
-            return res.status(400).json({ msg: "Invoice available only for paid orders" });
+
+        const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+        if (!order.isPaid && !isCod) {
+            return res.status(400).json({ msg: "Invoice available only for confirmed orders" });
         }
 
         const user = await User.findById(req.user._id);
@@ -131,6 +184,11 @@ exports.updateOrderStatus = async (req, res) => {
         if (req.body.status === "Delivered") {
             order.isDelivered = true;
             order.deliveredAt = Date.now();
+            // If COD, mark paid upon successful delivery
+            if (order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD") {
+                order.isPaid = true;
+                order.paidAt = Date.now();
+            }
         }
 
         await order.save();

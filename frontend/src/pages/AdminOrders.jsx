@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import API from "../services/api";
 import { showSuccess, showError } from "../utils/toast";
 import AdminLayout from "../components/AdminLayout";
-import { FaBox, FaUser, FaRupeeSign, FaClock, FaCheckCircle, FaExclamationCircle } from "react-icons/fa";
+import { FaBox, FaUser, FaRupeeSign, FaClock, FaCheckCircle, FaMoneyBillWave } from "react-icons/fa";
 
 const statusColors = {
     Pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
@@ -62,8 +62,10 @@ const AdminOrders = () => {
     const filtered = useMemo(() => {
         return orders
             .filter((o) => {
-                if (filter === "paid") return o.isPaid;
-                if (filter === "unpaid") return !o.isPaid;
+                const isCod = o.paymentMethod === "Cash on Delivery" || o.paymentMethod === "COD";
+                if (filter === "paid") return o.isPaid && !isCod;
+                if (filter === "cod") return isCod;
+                if (filter === "unpaid") return !o.isPaid && !isCod;
                 if (filter === "pending") return o.status === "Pending";
                 if (filter === "delivered") return o.status === "Delivered";
                 return true;
@@ -75,6 +77,7 @@ const AdminOrders = () => {
     const stats = {
         total: orders.length,
         paid: orders.filter((o) => o.isPaid).length,
+        cod: orders.filter((o) => o.paymentMethod === "Cash on Delivery" || o.paymentMethod === "COD").length,
         revenue: orders.filter((o) => o.isPaid).reduce((s, o) => s + (o.totalPrice || 0), 0),
     };
 
@@ -84,11 +87,12 @@ const AdminOrders = () => {
             subtitle="Monitor incoming store orders (newest on top), track fulfillment, and update delivery statuses"
         >
             {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-7">
                 {[
                     { label: "Total Orders", value: stats.total, icon: FaBox, color: "bg-blue-500/15 text-blue-500 dark:text-blue-400 border border-blue-500/30" },
                     { label: "Paid Orders", value: stats.paid, icon: FaCheckCircle, color: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" },
-                    { label: "Settled Revenue", value: `₹${stats.revenue.toLocaleString("en-IN")}`, icon: FaRupeeSign, color: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" },
+                    { label: "COD Orders", value: stats.cod, icon: FaMoneyBillWave, color: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" },
+                    { label: "Settled Revenue", value: `₹${stats.revenue.toLocaleString("en-IN")}`, icon: FaRupeeSign, color: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30" },
                 ].map(({ label, value, icon: Icon, color }) => (
                     <div key={label} className="qk-card p-5 flex items-center gap-4 border-gray-200 dark:border-gray-800/90 shadow-xl">
                         <div className={`w-12 h-12 rounded-xl ${color} flex items-center justify-center shrink-0 shadow-sm`}>
@@ -106,7 +110,8 @@ const AdminOrders = () => {
             <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
                 {[
                     { key: "all", label: `All Orders (${orders.length})` },
-                    { key: "paid", label: "Paid via Razorpay" },
+                    { key: "paid", label: "Paid Online" },
+                    { key: "cod", label: `Cash on Delivery (${stats.cod})` },
                     { key: "unpaid", label: "Unpaid / Pending" },
                     { key: "pending", label: "Awaiting Fulfillment" },
                     { key: "delivered", label: "Delivered" },
@@ -139,6 +144,7 @@ const AdminOrders = () => {
                     {filtered.map((order, index) => {
                         const isLatest = index === 0;
                         const isRecent = isNewOrder(order.createdAt);
+                        const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
 
                         return (
                             <div
@@ -197,7 +203,11 @@ const AdminOrders = () => {
                                             <div>
                                                 <p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold">Payment Status</p>
                                                 <p className="font-bold text-gray-900 dark:text-white text-xs mt-1">
-                                                    {order.isPaid ? "✅ Verified Razorpay" : "⏳ Unpaid / Pending"}
+                                                    {order.isPaid
+                                                        ? `✅ Paid (${order.paymentMethod || "Online"})`
+                                                        : isCod
+                                                        ? "💵 Cash on Delivery (Due on Delivery)"
+                                                        : "⏳ Unpaid / Pending"}
                                                 </p>
                                                 <p className="text-[10px] text-gray-500 font-mono mt-0.5">
                                                     Method: {order.paymentMethod || "Razorpay"}

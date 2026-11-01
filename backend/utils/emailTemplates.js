@@ -189,9 +189,14 @@ exports.emailChangedTemplate = ({ name, oldEmail, newEmail }) => {
 };
 
 /**
- * Existing Order Confirmation Template (Preserved exactly)
+ * Order Confirmation Template (Supports online payments & Cash on Delivery)
  */
 exports.orderTemplate = (order, user, paymentId) => {
+    const isCod =
+        order.paymentMethod === "Cash on Delivery" ||
+        order.paymentMethod === "COD" ||
+        paymentId === "CASH_ON_DELIVERY";
+
     const itemsHtml = order.orderItems
         .map(
             (item) => `
@@ -223,7 +228,11 @@ exports.orderTemplate = (order, user, paymentId) => {
                                 <td style="padding: 32px;">
                                     <p style="margin: 0 0 8px; color: #111827; font-size: 16px;">Hello <strong>${user.name}</strong>,</p>
                                     <p style="margin: 0 0 24px; color: #4b5563; line-height: 1.6;">
-                                        Thank you for your order! Your payment was successful and your invoice is attached as a PDF.
+                                        ${
+                                            isCod
+                                                ? `Thank you for your order! Your <strong>Cash on Delivery</strong> order has been placed successfully. Please keep <strong>₹${order.totalPrice}</strong> ready in cash or UPI at the time of delivery. Your invoice is attached as a PDF.`
+                                                : "Thank you for your order! Your payment was successful and your invoice is attached as a PDF."
+                                        }
                                     </p>
 
                                     <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 24px;">
@@ -240,11 +249,13 @@ exports.orderTemplate = (order, user, paymentId) => {
                                         <tr>
                                             <td style="padding: 0 20px 16px;">
                                                 <p style="margin: 0 0 6px; color: #6b7280; font-size: 12px; text-transform: uppercase;">Payment Method</p>
-                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.paymentMethod || "Razorpay"}</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.paymentMethod || (isCod ? "Cash on Delivery" : "Online")}</p>
                                             </td>
                                             <td style="padding: 0 20px 16px;">
-                                                <p style="margin: 0 0 6px; color: #6b7280; font-size: 12px; text-transform: uppercase;">Payment ID</p>
-                                                <p style="margin: 0; color: #111827; font-weight: bold;">${paymentId || "N/A"}</p>
+                                                <p style="margin: 0 0 6px; color: #6b7280; font-size: 12px; text-transform: uppercase;">Payment Status</p>
+                                                <p style="margin: 0; color: ${order.isPaid ? "#16a34a" : "#ca8a04"}; font-weight: bold;">
+                                                    ${order.isPaid ? "Paid (" + (paymentId || "Online") + ")" : "Pay on Delivery (COD)"}
+                                                </p>
                                             </td>
                                         </tr>
                                     </table>

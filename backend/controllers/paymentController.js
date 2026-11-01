@@ -40,6 +40,9 @@ exports.createRazorpayOrder = async (req, res) => {
             amount: Math.round(order.totalPrice * 100),
             currency: "INR",
             receipt: `rcpt_${order._id.toString().slice(-16)}_${Date.now()}`,
+            notes: {
+                paymentMethod: order.paymentMethod || "Online",
+            },
         });
 
         order.razorpayOrderId = razorpayOrder.id;
@@ -68,6 +71,7 @@ exports.verifyPayment = async (req, res) => {
             razorpay_payment_id,
             razorpay_signature,
             orderId,
+            paymentMethod,
         } = req.body;
 
         const body = razorpay_order_id + "|" + razorpay_payment_id;
@@ -108,12 +112,14 @@ exports.verifyPayment = async (req, res) => {
             return res.status(400).json({ msg: "Payment amount mismatch" });
         }
 
+        const chosenMethod = paymentMethod || existingOrder.paymentMethod || "Razorpay";
+
         const order = await Order.findOneAndUpdate(
             { _id: orderId, isPaid: false },
             {
                 isPaid: true,
                 paidAt: Date.now(),
-                paymentMethod: "Razorpay",
+                paymentMethod: chosenMethod,
                 razorpayOrderId: razorpay_order_id,
                 paymentResult: {
                     id: razorpay_payment_id,
