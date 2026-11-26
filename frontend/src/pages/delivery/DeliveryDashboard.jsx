@@ -245,7 +245,11 @@ const DeliveryDashboard = () => {
                                     Lifetime Earnings
                                 </span>
                                 <p className="text-2xl font-black text-gray-900 dark:text-white text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                    ₹{(stats.totalEarnings ?? (stats.totalDelivered || 0) * 50).toLocaleString("en-IN")}
+                                    ₹{Math.max(
+                                        stats.totalEarnings || 0,
+                                        (stats.totalDelivered || 0) * 50,
+                                        stats.todayEarnings || (stats.deliveredToday || 0) * 50
+                                    ).toLocaleString("en-IN")}
                                 </p>
                                 <span className="text-[10px] text-gray-500 dark:text-gray-400">
                                     {stats.totalDelivered || 0} completed
@@ -406,9 +410,9 @@ const DeliveryDashboard = () => {
                         </div>
                         <FaArrowRight className="text-gray-400 group-hover:text-emerald-500 transition-colors" size={14} />
                     </div>
-                    <h3 className="font-extrabold text-sm text-gray-900 dark:text-white">Agent Rating & Stats</h3>
+                    <h3 className="font-extrabold text-sm text-gray-900 dark:text-white">Agent Profile & Stats</h3>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        Check your 5-star rating, total successful deliveries, and vehicle credentials.
+                        Review your fleet credentials, total successful deliveries, and vehicle registration.
                     </p>
                 </div>
             </div>

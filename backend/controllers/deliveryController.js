@@ -269,15 +269,23 @@ exports.getDeliveryProfile = async (req, res) => {
         if (!partner) {
             return res.status(404).json({ msg: "Delivery partner profile not found." });
         }
-        const completed = partner.completedDeliveries || 0;
-        const totalEarnings =
-            partner.totalEarnings && partner.totalEarnings > 0
-                ? partner.totalEarnings
-                : completed * 50;
+        const dbDelivered = await Order.countDocuments({
+            "deliveryPartner.partnerId": partner._id,
+            deliveryStatus: "delivered",
+        });
+        const completed = Math.max(partner.completedDeliveries || 0, dbDelivered);
+        const totalEarnings = Math.max(partner.totalEarnings || 0, completed * 50);
+
+        if ((partner.totalEarnings || 0) < totalEarnings || (partner.completedDeliveries || 0) < completed) {
+            partner.totalEarnings = totalEarnings;
+            partner.completedDeliveries = completed;
+            await partner.save();
+        }
 
         return res.json({
             ...partner.toObject(),
             totalEarnings,
+            completedDeliveries: completed,
             payoutPerOrder: 50,
         });
     } catch (err) {
@@ -902,11 +910,26 @@ exports.getDeliveryStats = async (req, res) => {
         const DELIVERY_CHARGE_PER_ORDER = 50;
         const totalDeliveredCount = totalDelivered || 0;
         const todayDeliveredCount = deliveredToday || 0;
-        const lifetimeEarnings =
-            req.partner.totalEarnings && req.partner.totalEarnings > 0
-                ? req.partner.totalEarnings
-                : totalDeliveredCount * DELIVERY_CHARGE_PER_ORDER;
         const todayEarnings = todayDeliveredCount * DELIVERY_CHARGE_PER_ORDER;
+
+        // Guaranteed lifetime earnings: at least totalDeliveredCount * 50 and at least todayEarnings
+        const lifetimeEarnings = Math.max(
+            req.partner.totalEarnings || 0,
+            totalDeliveredCount * DELIVERY_CHARGE_PER_ORDER,
+            todayEarnings
+        );
+
+        // Auto-heal / synchronize partner's stored earnings & completed count in MongoDB
+        if (
+            (req.partner.totalEarnings || 0) < lifetimeEarnings ||
+            (req.partner.completedDeliveries || 0) < totalDeliveredCount
+        ) {
+            req.partner.totalEarnings = lifetimeEarnings;
+            if ((req.partner.completedDeliveries || 0) < totalDeliveredCount) {
+                req.partner.completedDeliveries = totalDeliveredCount;
+            }
+            await req.partner.save();
+        }
 
         return res.json({
             todayAssigned,

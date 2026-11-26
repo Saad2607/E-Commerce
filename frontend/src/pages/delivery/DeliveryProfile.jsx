@@ -89,7 +89,7 @@ const DeliveryProfile = () => {
     return (
         <DeliveryLayout
             title="Agent Profile & Fleet Credentials"
-            subtitle="View lifetime delivery performance, ratings, and vehicle registration"
+            subtitle="View lifetime delivery performance, earnings, and vehicle registration"
         >
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Col: Badges & Metrics */}
@@ -129,12 +129,12 @@ const DeliveryProfile = () => {
                             Lifetime Performance
                         </h3>
 
+                        {/* Fleet Operational Standing */}
                         <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
-                            <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Customer Rating</span>
-                            <div className="flex items-center gap-1 text-amber-500 font-black text-base">
-                                <FaStar />
-                                <span>{(profile?.rating || 5.0).toFixed(1)}</span>
-                            </div>
+                            <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Fleet Standing</span>
+                            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                                Top Tier (Active)
+                            </span>
                         </div>
 
                         {/* Driver Earnings & Compensation */}
@@ -148,7 +148,10 @@ const DeliveryProfile = () => {
                         <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                             <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Total Lifetime Earnings</span>
                             <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
-                                ₹{(profile?.totalEarnings ?? (profile?.completedDeliveries || 0) * 50).toLocaleString("en-IN")}
+                                ₹{Math.max(
+                                    profile?.totalEarnings || 0,
+                                    (profile?.completedDeliveries || 0) * 50
+                                ).toLocaleString("en-IN")}
                             </span>
                         </div>
 
