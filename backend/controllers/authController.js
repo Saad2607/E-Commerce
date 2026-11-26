@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const DeliveryPartner = require("../models/DeliveryPartner");
 const { sendEmail } = require("../utils/emailService");
 const {
     createOtpChallenge,
@@ -160,6 +161,7 @@ exports.verifyEmail = async (req, res) => {
             _id: user._id,
             name: user.name,
             email: user.email,
+            role: user.role || (user.isAdmin ? "admin" : "customer"),
             isAdmin: user.isAdmin,
             isVerified: true,
             token: generateToken(user._id),
@@ -295,12 +297,43 @@ exports.loginUser = async (req, res) => {
             });
         }
 
+        let partnerProfile = null;
+        if (user.role === "delivery_partner") {
+            const partner = await DeliveryPartner.findOne({ user: user._id });
+            if (partner) {
+                if (partner.accountStatus === "pending") {
+                    return res.status(403).json({
+                        msg: "Your delivery partner account is currently pending admin verification. You will be activated once your profile is approved.",
+                        isPendingApproval: true,
+                    });
+                }
+                if (partner.accountStatus === "suspended" || partner.accountStatus === "blocked") {
+                    return res.status(403).json({
+                        msg: `Your delivery partner account is currently ${partner.accountStatus}. Please contact QuickKart fleet support.`,
+                    });
+                }
+                partnerProfile = {
+                    _id: partner._id,
+                    fullName: partner.fullName,
+                    phone: partner.phone,
+                    vehicleType: partner.vehicleType,
+                    vehicleNumber: partner.vehicleNumber,
+                    city: partner.city,
+                    state: partner.state,
+                    availabilityStatus: partner.availabilityStatus,
+                    accountStatus: partner.accountStatus,
+                };
+            }
+        }
+
         return res.json({
             _id: user._id,
             name: user.name,
             email: user.email,
+            role: user.role || (user.isAdmin ? "admin" : "customer"),
             isAdmin: user.isAdmin,
             isVerified: true,
+            partnerProfile,
             token: generateToken(user._id),
         });
     } catch (error) {
@@ -405,12 +438,43 @@ exports.verifyOtpLogin = async (req, res) => {
             return res.status(400).json({ msg: "Account not eligible for OTP login" });
         }
 
+        let partnerProfile = null;
+        if (user.role === "delivery_partner") {
+            const partner = await DeliveryPartner.findOne({ user: user._id });
+            if (partner) {
+                if (partner.accountStatus === "pending") {
+                    return res.status(403).json({
+                        msg: "Your delivery partner account is currently pending admin verification. You will be activated once your profile is approved.",
+                        isPendingApproval: true,
+                    });
+                }
+                if (partner.accountStatus === "suspended" || partner.accountStatus === "blocked") {
+                    return res.status(403).json({
+                        msg: `Your delivery partner account is currently ${partner.accountStatus}. Please contact QuickKart fleet support.`,
+                    });
+                }
+                partnerProfile = {
+                    _id: partner._id,
+                    fullName: partner.fullName,
+                    phone: partner.phone,
+                    vehicleType: partner.vehicleType,
+                    vehicleNumber: partner.vehicleNumber,
+                    city: partner.city,
+                    state: partner.state,
+                    availabilityStatus: partner.availabilityStatus,
+                    accountStatus: partner.accountStatus,
+                };
+            }
+        }
+
         return res.json({
             _id: user._id,
             name: user.name,
             email: user.email,
+            role: user.role || (user.isAdmin ? "admin" : "customer"),
             isAdmin: user.isAdmin,
             isVerified: true,
+            partnerProfile,
             token: generateToken(user._id),
         });
     } catch (error) {

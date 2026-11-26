@@ -120,6 +120,16 @@ const Navbar = ({ dark, setDark, search, setSearch }) => {
                         </button>
 
                         {/* User Menu / Login */}
+                        {user?.role === "delivery_partner" && (
+                            <button
+                                onClick={() => navigate("/delivery/dashboard")}
+                                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-700 dark:text-purple-300 text-xs font-bold transition-all shadow-sm"
+                            >
+                                <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+                                <span>Delivery Portal</span>
+                            </button>
+                        )}
+
                         <div className="relative hidden sm:block" ref={menuRef}>
                             {user ? (
                                 <>
@@ -254,15 +264,26 @@ const Navbar = ({ dark, setDark, search, setSearch }) => {
                             </div>
                         </>
                     ) : (
-                        <button
-                            onClick={() => {
-                                navigate("/login");
-                                setMobileOpen(false);
-                            }}
-                            className="qk-btn-primary w-full py-2.5"
-                        >
-                            Sign In / Register
-                        </button>
+                        <div className="space-y-2">
+                            <button
+                                onClick={() => {
+                                    navigate("/login");
+                                    setMobileOpen(false);
+                                }}
+                                className="qk-btn-primary w-full py-2.5 text-sm"
+                            >
+                                Sign In / Register
+                            </button>
+                            <button
+                                onClick={() => {
+                                    navigate("/login?role=partner");
+                                    setMobileOpen(false);
+                                }}
+                                className="w-full py-2 text-xs font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 rounded-xl hover:bg-amber-500/10 transition"
+                            >
+                                🚚 Delivery Partner Portal
+                            </button>
+                        </div>
                     )}
                 </div>
             )}

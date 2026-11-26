@@ -48,16 +48,28 @@ const Register = () => {
             title="Create Account"
             subtitle="Join QuickKart and start shopping"
             footer={
-                <>
-                    Already have an account?{" "}
-                    <button
-                        type="button"
-                        onClick={() => navigate("/login")}
-                        className="text-yellow-600 dark:text-yellow-400 font-semibold hover:underline"
-                    >
-                        Login
-                    </button>
-                </>
+                <div className="space-y-2.5 text-center">
+                    <div>
+                        Already have an account?{" "}
+                        <button
+                            type="button"
+                            onClick={() => navigate("/login")}
+                            className="text-yellow-600 dark:text-yellow-400 font-semibold hover:underline"
+                        >
+                            Login
+                        </button>
+                    </div>
+                    <div className="pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
+                        Want to deliver packages with QuickKart?{" "}
+                        <button
+                            type="button"
+                            onClick={() => navigate("/delivery/register")}
+                            className="text-amber-600 dark:text-amber-400 font-bold hover:underline inline-flex items-center gap-1"
+                        >
+                            Join our Delivery Fleet 🚚
+                        </button>
+                    </div>
+                </div>
             }
         >
             <form onSubmit={handleRegister} className="space-y-4">

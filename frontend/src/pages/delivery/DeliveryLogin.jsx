@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../../features/authSlice";
 import API from "../../services/api";
 import { showSuccess, showError } from "../../utils/toast";
 import { FaShippingFast, FaLock, FaEnvelope, FaExclamationCircle } from "react-icons/fa";
 
 const DeliveryLogin = () => {
+    const { user } = useSelector((state) => state.auth);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -14,6 +15,16 @@ const DeliveryLogin = () => {
 
     const navigate = useNavigate();
     const dispatch = useDispatch();
+
+    useEffect(() => {
+        if (user) {
+            if (user.role === "delivery_partner") {
+                navigate("/delivery/dashboard", { replace: true });
+            } else {
+                navigate("/", { replace: true });
+            }
+        }
+    }, [user, navigate]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();

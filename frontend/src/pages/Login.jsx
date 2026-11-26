@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { FaEye, FaEyeSlash, FaKey, FaEnvelope } from "react-icons/fa";
+import { FaEye, FaEyeSlash, FaKey, FaEnvelope, FaUser, FaShippingFast } from "react-icons/fa";
 import API from "../services/api";
 import { useNavigate, useLocation } from "react-router-dom";
 import { showSuccess, showError } from "../utils/toast";
-import { useDispatch } from "react-redux";
-import { loginSuccess } from "../features/authSlice";
+import { useDispatch, useSelector } from "react-redux";
+import { loginSuccess, logout } from "../features/authSlice";
 import AuthCard from "../components/AuthCard";
 
 const inputClass =
@@ -18,6 +18,14 @@ const maskEmail = (email) => {
 };
 
 const Login = () => {
+    const { user } = useSelector((state) => state.auth);
+    const location = useLocation();
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+
+    const [accountType, setAccountType] = useState(
+        location.state?.role === "delivery_partner" ? "partner" : "customer"
+    );
     const [loginMode, setLoginMode] = useState("password"); // "password" | "otp"
     const [form, setForm] = useState({ email: "", password: "" });
     const [showPassword, setShowPassword] = useState(false);
@@ -31,12 +39,11 @@ const Login = () => {
     const [resending, setResending] = useState(false);
     const otpInputRefs = useRef([]);
 
-    const navigate = useNavigate();
-    const location = useLocation();
-    const dispatch = useDispatch();
-
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
+        if (params.get("role") === "delivery_partner" || params.get("role") === "partner") {
+            setAccountType("partner");
+        }
         if (params.get("session") === "expired") {
             showError("Session expired. Please login again.");
         }
@@ -60,14 +67,28 @@ const Login = () => {
 
         setLoading(true);
         try {
-            const { data } = await API.post("/auth/login", form);
-            dispatch(loginSuccess(data));
-            showSuccess("Login Successful ✅");
+            const endpoint = accountType === "partner" ? "/delivery/login" : "/auth/login";
+            const { data } = await API.post(endpoint, form);
 
-            if (data.isAdmin) {
-                navigate("/admin");
+            const effectiveRole =
+                accountType === "partner"
+                    ? "delivery_partner"
+                    : data.role || (data.isAdmin ? "admin" : "customer");
+
+            const finalUserData = {
+                ...data,
+                role: effectiveRole,
+            };
+
+            dispatch(loginSuccess(finalUserData));
+            showSuccess(`Login Successful! Welcome back, ${finalUserData.name || "User"} ✅`);
+
+            if (effectiveRole === "delivery_partner") {
+                navigate("/delivery/dashboard", { replace: true });
+            } else if (finalUserData.isAdmin || effectiveRole === "admin") {
+                navigate("/admin", { replace: true });
             } else {
-                navigate(location.state?.from || "/");
+                navigate(location.state?.from || "/", { replace: true });
             }
         } catch (err) {
             if (err.response?.status === 403 && err.response?.data?.requiresVerification) {
@@ -75,6 +96,10 @@ const Login = () => {
                 navigate("/verify-email", {
                     state: { email: form.email, purpose: "register" },
                 });
+                return;
+            }
+            if (err.response?.data?.isPendingApproval) {
+                showError(err.response.data.msg);
                 return;
             }
             showError(err.response?.data?.msg || "Invalid credentials ❌");
@@ -121,15 +146,31 @@ const Login = () => {
                 otp: fullOtp,
             });
 
-            dispatch(loginSuccess(data));
-            showSuccess("Login Successful ✅");
+            const effectiveRole =
+                accountType === "partner"
+                    ? "delivery_partner"
+                    : data.role || (data.isAdmin ? "admin" : "customer");
 
-            if (data.isAdmin) {
-                navigate("/admin");
+            const finalUserData = {
+                ...data,
+                role: effectiveRole,
+            };
+
+            dispatch(loginSuccess(finalUserData));
+            showSuccess(`Login Successful! Welcome back, ${finalUserData.name || "User"} ✅`);
+
+            if (effectiveRole === "delivery_partner") {
+                navigate("/delivery/dashboard", { replace: true });
+            } else if (finalUserData.isAdmin || effectiveRole === "admin") {
+                navigate("/admin", { replace: true });
             } else {
-                navigate(location.state?.from || "/");
+                navigate(location.state?.from || "/", { replace: true });
             }
         } catch (err) {
+            if (err.response?.data?.isPendingApproval) {
+                showError(err.response.data.msg);
+                return;
+            }
             showError(err.response?.data?.msg || "Invalid or expired login code ❌");
         } finally {
             setLoading(false);
@@ -197,21 +238,112 @@ const Login = () => {
 
     return (
         <AuthCard
-            title="Welcome Back"
-            subtitle="Sign in to your QuickKart account"
+            title={accountType === "partner" ? "Delivery Partner Sign In" : "Welcome Back"}
+            subtitle={
+                accountType === "partner"
+                    ? "Sign in to access QuickKart Partner Fleet & Logistics"
+                    : "Sign in to your QuickKart account"
+            }
             footer={
-                <>
-                    Don&apos;t have an account?{" "}
-                    <button
-                        type="button"
-                        onClick={() => navigate("/register")}
-                        className="text-yellow-600 dark:text-yellow-400 font-semibold hover:underline"
-                    >
-                        Register
-                    </button>
-                </>
+                <div className="space-y-2.5 text-center">
+                    <div>
+                        Don&apos;t have an account?{" "}
+                        <button
+                            type="button"
+                            onClick={() =>
+                                navigate(accountType === "partner" ? "/delivery/register" : "/register")
+                            }
+                            className="text-yellow-600 dark:text-yellow-400 font-semibold hover:underline"
+                        >
+                            {accountType === "partner" ? "Register as Delivery Partner" : "Register"}
+                        </button>
+                    </div>
+                    {accountType !== "partner" ? (
+                        <div className="pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
+                            Are you a Delivery Agent?{" "}
+                            <button
+                                type="button"
+                                onClick={() => setAccountType("partner")}
+                                className="text-amber-600 dark:text-amber-400 font-bold hover:underline inline-flex items-center gap-1"
+                            >
+                                <FaShippingFast size={12} /> Switch to Partner Login
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="pt-2 border-t border-gray-100 dark:border-gray-800 text-xs">
+                            Looking for customer shopping?{" "}
+                            <button
+                                type="button"
+                                onClick={() => setAccountType("customer")}
+                                className="text-amber-600 dark:text-amber-400 font-bold hover:underline inline-flex items-center gap-1"
+                            >
+                                <FaUser size={10} /> Switch to Customer Login
+                            </button>
+                        </div>
+                    )}
+                </div>
             }
         >
+            {/* If user is already logged in, show notice with quick switch option */}
+            {user && (
+                <div className="mb-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2">
+                    <p className="truncate">
+                        Currently logged in as <strong>{user.name}</strong> ({user.role || (user.isAdmin ? "admin" : "customer")})
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            dispatch(logout());
+                            showSuccess("Logged out. Please sign in with your partner account.");
+                        }}
+                        className="underline text-[11px] font-bold text-red-500 hover:text-red-700 shrink-0"
+                    >
+                        Sign Out
+                    </button>
+                </div>
+            )}
+
+            {/* Account Type Selector: Customer vs Delivery Partner */}
+            <div className="flex bg-gray-100 dark:bg-[#111827] p-1 rounded-xl mb-5 border border-gray-200 dark:border-gray-800">
+                <button
+                    type="button"
+                    onClick={() => setAccountType("customer")}
+                    className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                        accountType === "customer"
+                            ? "bg-white dark:bg-gray-800 text-gray-950 dark:text-amber-400 shadow-sm border border-gray-200 dark:border-gray-700"
+                            : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                    }`}
+                >
+                    <FaUser size={12} />
+                    <span>Customer / Admin</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setAccountType("partner")}
+                    className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                        accountType === "partner"
+                            ? "bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 shadow-gold-sm font-black"
+                            : "text-gray-500 hover:text-amber-500 dark:text-gray-400 dark:hover:text-amber-400"
+                    }`}
+                >
+                    <FaShippingFast size={14} />
+                    <span>Delivery Partner</span>
+                </button>
+            </div>
+
+            {/* Partner Info Banner */}
+            {accountType === "partner" && (
+                <div className="mb-4 p-3 rounded-xl bg-purple-500/10 dark:bg-purple-900/20 border border-purple-500/30 text-xs text-purple-900 dark:text-purple-200 flex items-start gap-2.5 animate-fadeIn">
+                    <FaShippingFast className="text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" size={16} />
+                    <div>
+                        <p className="font-bold">QuickKart Logistics Fleet Portal</p>
+                        <p className="text-[11px] text-purple-700 dark:text-purple-300 mt-0.5">
+                            Sign in to access assigned orders, delivery routes, and customer OTP delivery verification.
+                        </p>
+                    </div>
+                </div>
+            )}
+
             {/* Login Method Tabs */}
             <div className="flex border border-gray-200 dark:border-gray-700 rounded-xl p-1 mb-6 bg-gray-50 dark:bg-gray-800">
                 <button
@@ -251,14 +383,15 @@ const Login = () => {
                 <form onSubmit={handlePasswordLogin} className="space-y-4">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                            Email
+                            {accountType === "partner" ? "Partner Registered Email" : "Email"}
                         </label>
                         <input
                             type="email"
-                            placeholder="you@example.com"
+                            placeholder={accountType === "partner" ? "partner@quickkart.com" : "you@example.com"}
                             value={form.email}
                             className={inputClass}
                             onChange={(e) => setForm({ ...form, email: e.target.value })}
+                            required
                         />
                     </div>
 
@@ -282,6 +415,7 @@ const Login = () => {
                                 value={form.password}
                                 className={`${inputClass} pr-11`}
                                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                                required
                             />
                             <button
                                 type="button"
@@ -299,7 +433,11 @@ const Login = () => {
                         disabled={loading}
                         className="qk-btn-primary w-full py-3 shadow-md hover:shadow-lg mt-2 disabled:opacity-60"
                     >
-                        {loading ? "Signing in..." : "Login"}
+                        {loading
+                            ? "Signing in..."
+                            : accountType === "partner"
+                            ? "Sign In to Partner Fleet"
+                            : "Login"}
                     </button>
                 </form>
             )}
@@ -312,11 +450,11 @@ const Login = () => {
                     </p>
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                            Account Email
+                            {accountType === "partner" ? "Partner Email" : "Account Email"}
                         </label>
                         <input
                             type="email"
-                            placeholder="you@example.com"
+                            placeholder={accountType === "partner" ? "partner@quickkart.com" : "you@example.com"}
                             value={otpEmail}
                             className={inputClass}
                             onChange={(e) => setOtpEmail(e.target.value)}

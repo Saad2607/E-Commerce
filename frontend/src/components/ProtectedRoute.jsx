@@ -49,7 +49,7 @@ export const DeliveryRoute = ({ children }) => {
     const location = useLocation();
 
     if (!user) {
-        return <Navigate to="/delivery/login" state={{ from: location.pathname }} replace />;
+        return <Navigate to="/login" state={{ from: location.pathname, role: "delivery_partner" }} replace />;
     }
 
     if (user.isVerified === false) {
