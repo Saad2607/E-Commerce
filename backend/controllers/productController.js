@@ -115,30 +115,37 @@ exports.createReview = async (req, res) => {
             return res.status(404).json({ msg: "Product not found" });
         }
 
-        const alreadyReviewed = product.reviews.find(
+        const existingReviewIndex = product.reviews.findIndex(
             (r) => r.user.toString() === req.user._id.toString()
         );
 
-        if (alreadyReviewed) {
-            return res.status(400).json({ msg: "Already Reviewed" });
+        if (existingReviewIndex !== -1) {
+            product.reviews[existingReviewIndex].rating = ratingNum;
+            product.reviews[existingReviewIndex].comment = comment;
+            product.reviews[existingReviewIndex].name = req.user.name;
+        } else {
+            const review = {
+                user: req.user._id,
+                name: req.user.name,
+                rating: ratingNum,
+                comment,
+            };
+            product.reviews.push(review);
         }
 
-        const review = {
-            user: req.user._id,
-            name: req.user.name,
-            rating: ratingNum,
-            comment,
-        };
-
-        product.reviews.push(review);
         product.numReviews = product.reviews.length;
         product.rating =
-            product.reviews.reduce((acc, item) => item.rating + acc, 0) /
-            product.reviews.length;
+            product.reviews.length > 0
+                ? product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+                  product.reviews.length
+                : 0;
 
         await product.save();
 
-        res.status(201).json({ msg: "Review Added" });
+        res.status(201).json({
+            msg: existingReviewIndex !== -1 ? "Review Updated ⭐" : "Review Added ⭐",
+            product,
+        });
     } catch (error) {
         res.status(500).json({ msg: error.message });
     }

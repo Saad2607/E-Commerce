@@ -99,23 +99,23 @@ const ProductDetails = () => {
                 <FaArrowLeft size={11} className="group-hover:-translate-x-1 transition-transform" /> Back to Catalog
             </button>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                {/* Image Gallery */}
-                <div className="qk-card p-6 border-gray-200 dark:border-gray-800/90 shadow-2xl">
-                    <div className="h-96 flex items-center justify-center bg-gradient-to-b from-gray-100 to-gray-200/60 dark:from-[#161f30]/40 dark:to-[#0b0f17]/80 rounded-2xl p-6 relative overflow-hidden border border-gray-200 dark:border-gray-800/60">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
+                {/* Image Gallery - Compact & Responsive */}
+                <div className="md:col-span-5 lg:col-span-5 qk-card p-4 sm:p-5 border-gray-200 dark:border-gray-800/90 shadow-2xl">
+                    <div className="h-64 sm:h-72 md:h-80 w-full flex items-center justify-center bg-gradient-to-b from-gray-100 to-gray-200/50 dark:from-[#131c2e]/60 dark:to-[#0b0f17]/90 rounded-2xl p-4 sm:p-6 relative overflow-hidden border border-gray-200 dark:border-gray-800/80 shadow-inner">
                         <img
                             src={mainImage}
                             alt={product.name}
-                            className="max-h-full max-w-full object-contain filter drop-shadow-2xl transition-all duration-300 hover:scale-105"
+                            className="max-h-56 sm:max-h-64 md:max-h-72 w-auto max-w-full object-contain filter drop-shadow-xl transition-all duration-300 hover:scale-105"
                         />
                     </div>
                     {(product.images ?? []).length > 1 && (
-                        <div className="flex gap-3 mt-4 flex-wrap">
+                        <div className="flex gap-2.5 mt-3.5 flex-wrap justify-center sm:justify-start">
                             {(product.images ?? []).map((img, index) => (
                                 <button
                                     key={index}
                                     onClick={() => setMainImage(img)}
-                                    className={`w-18 h-18 rounded-xl overflow-hidden border-2 transition-all p-1 bg-white dark:bg-[#0b0f17] ${
+                                    className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border-2 transition-all p-1 bg-white dark:bg-[#0b0f17] ${
                                         mainImage === img
                                             ? "border-amber-500 dark:border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.5)] scale-105"
                                             : "border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 opacity-70 hover:opacity-100"
@@ -129,7 +129,7 @@ const ProductDetails = () => {
                 </div>
 
                 {/* Product Info & Actions */}
-                <div className="qk-card p-8 border-gray-200 dark:border-gray-800/90 shadow-2xl flex flex-col justify-between">
+                <div className="md:col-span-7 lg:col-span-7 qk-card p-6 sm:p-8 border-gray-200 dark:border-gray-800/90 shadow-2xl flex flex-col justify-between">
                     <div>
                         <div className="flex items-center gap-2 mb-2">
                             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
@@ -230,7 +230,7 @@ const ProductDetails = () => {
                                             </div>
                                             <p className="font-bold text-sm text-gray-900 dark:text-white">{review.name}</p>
                                         </div>
-                                        {review.user?.toString() === user?._id && (
+                                        {(review.user?._id || review.user)?.toString() === (user?._id || user?.id)?.toString() && (
                                             <button
                                                 onClick={deleteReview}
                                                 className="text-red-500 dark:text-red-400 text-xs hover:underline"
