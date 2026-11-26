@@ -276,6 +276,12 @@ exports.assignOrderDeliveryPartner = async (req, res) => {
             });
         }
 
+        if (partner.availabilityStatus === "offline") {
+            return res.status(400).json({
+                msg: `Cannot assign order: Delivery partner ${partner.fullName} is currently OFFLINE. Only online partners can receive new assignments.`,
+            });
+        }
+
         const order = await Order.findById(req.params.id).populate("user", "name email");
         if (!order) {
             return res.status(404).json({ msg: "Order not found." });
@@ -371,6 +377,12 @@ exports.reassignOrderDeliveryPartner = async (req, res) => {
 
         if (newPartner.accountStatus !== "active") {
             return res.status(400).json({ msg: "Target delivery partner is not active." });
+        }
+
+        if (newPartner.availabilityStatus === "offline") {
+            return res.status(400).json({
+                msg: `Cannot reassign order: Delivery partner ${newPartner.fullName} is currently OFFLINE. Only online partners can receive assignments.`,
+            });
         }
 
         const order = await Order.findById(req.params.id).populate("user", "name email");

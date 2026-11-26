@@ -34,6 +34,7 @@ const DeliveryOrders = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [actionLoading, setActionLoading] = useState(null);
+    const [partnerAvailability, setPartnerAvailability] = useState("online");
     const navigate = useNavigate();
 
     const fetchOrders = async (tab = currentTab) => {
@@ -52,7 +53,27 @@ const DeliveryOrders = () => {
         fetchOrders(currentTab);
     }, [currentTab]);
 
+    useEffect(() => {
+        API.get("/delivery/profile", { silent: true })
+            .then((res) => {
+                if (res.data?.availabilityStatus) {
+                    setPartnerAvailability(res.data.availabilityStatus);
+                }
+            })
+            .catch(() => {});
+
+        const onStatusChange = (e) => {
+            if (e.detail) setPartnerAvailability(e.detail);
+        };
+        window.addEventListener("qk-delivery-status-changed", onStatusChange);
+        return () => window.removeEventListener("qk-delivery-status-changed", onStatusChange);
+    }, []);
+
     const handleAccept = async (orderId) => {
+        if (partnerAvailability === "offline") {
+            showError("You are currently offline. Please toggle duty to ONLINE before accepting orders.");
+            return;
+        }
         setActionLoading(orderId);
         try {
             await API.post(`/delivery/orders/${orderId}/accept`);
@@ -121,6 +142,13 @@ const DeliveryOrders = () => {
                     </button>
                 ))}
             </div>
+
+            {/* Offline Alert Banner */}
+            {partnerAvailability === "offline" && (
+                <div className="mb-5 p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-900 dark:text-amber-200 text-xs font-bold flex items-center justify-between shadow-sm">
+                    <span>⚠️ You are currently <strong>OFFLINE</strong>. New order assignments cannot be accepted until you switch your duty toggle to <strong>ONLINE</strong> in the header or dashboard.</span>
+                </div>
+            )}
 
             {loading ? (
                 <div className="qk-card p-12 text-center text-gray-500 dark:text-gray-400 animate-pulse border-gray-200 dark:border-gray-800">
@@ -232,13 +260,22 @@ const DeliveryOrders = () => {
                                     {/* Workflow Progression Button */}
                                     <div className="flex items-center gap-2">
                                         {st === "assigned" && (
-                                            <button
-                                                disabled={actionLoading === order._id}
-                                                onClick={() => handleAccept(order._id)}
-                                                className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 font-black text-xs uppercase tracking-wider shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all"
-                                            >
-                                                {actionLoading === order._id ? "Processing..." : "Accept Shipment"}
-                                            </button>
+                                            partnerAvailability === "offline" ? (
+                                                <span
+                                                    title="Toggle duty to ONLINE in header to accept orders"
+                                                    className="px-3 py-1.5 rounded-xl bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs font-bold border border-gray-300 dark:border-gray-700 cursor-not-allowed select-none"
+                                                >
+                                                    Offline (Turn Duty ON)
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    disabled={actionLoading === order._id}
+                                                    onClick={() => handleAccept(order._id)}
+                                                    className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 font-black text-xs uppercase tracking-wider shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all"
+                                                >
+                                                    {actionLoading === order._id ? "Processing..." : "Accept Shipment"}
+                                                </button>
+                                            )
                                         )}
 
                                         {st === "accepted" && (

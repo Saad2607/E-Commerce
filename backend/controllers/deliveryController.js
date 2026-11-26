@@ -430,6 +430,12 @@ exports.acceptDelivery = async (req, res) => {
             return res.status(403).json({ msg: "This order is not assigned to you." });
         }
 
+        if (req.partner.availabilityStatus === "offline") {
+            return res.status(400).json({
+                msg: "You are currently offline. Please toggle duty to ONLINE before accepting delivery assignments.",
+            });
+        }
+
         if (order.deliveryStatus !== "assigned") {
             return res.status(400).json({ msg: `Order cannot be accepted from '${order.deliveryStatus}' status.` });
         }
@@ -517,6 +523,12 @@ exports.confirmPickup = async (req, res) => {
             return res.status(403).json({ msg: "This order is not assigned to you." });
         }
 
+        if (req.partner.availabilityStatus === "offline") {
+            return res.status(400).json({
+                msg: "You are currently offline. Please toggle duty to ONLINE before confirming package pickup.",
+            });
+        }
+
         if (order.deliveryStatus !== "accepted" && order.deliveryStatus !== "pickup_pending") {
             return res.status(400).json({
                 msg: `Invalid transition: Pickup requires 'accepted' status (currently '${order.deliveryStatus}').`,
@@ -559,6 +571,12 @@ exports.startDelivery = async (req, res) => {
             order.deliveryPartner.partnerId.toString() !== req.partner._id.toString()
         ) {
             return res.status(403).json({ msg: "This order is not assigned to you." });
+        }
+
+        if (req.partner.availabilityStatus === "offline") {
+            return res.status(400).json({
+                msg: "You are currently offline. Please toggle duty to ONLINE before departing for doorstep delivery.",
+            });
         }
 
         if (order.deliveryStatus !== "picked_up") {

@@ -24,6 +24,7 @@ const DeliveryOrderDetail = () => {
 
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [partnerAvailability, setPartnerAvailability] = useState("online");
 
     // OTP Modal State
     const [showOtpModal, setShowOtpModal] = useState(searchParams.get("action") === "verify");
@@ -54,7 +55,27 @@ const DeliveryOrderDetail = () => {
         fetchOrder();
     }, [id]);
 
+    useEffect(() => {
+        API.get("/delivery/profile", { silent: true })
+            .then((res) => {
+                if (res.data?.availabilityStatus) {
+                    setPartnerAvailability(res.data.availabilityStatus);
+                }
+            })
+            .catch(() => {});
+
+        const onStatusChange = (e) => {
+            if (e.detail) setPartnerAvailability(e.detail);
+        };
+        window.addEventListener("qk-delivery-status-changed", onStatusChange);
+        return () => window.removeEventListener("qk-delivery-status-changed", onStatusChange);
+    }, []);
+
     const handleAccept = async () => {
+        if (partnerAvailability === "offline") {
+            showError("You are currently offline. Please toggle duty to ONLINE in the top navigation to accept this shipment.");
+            return;
+        }
         setActionLoading(true);
         try {
             await API.post(`/delivery/orders/${id}/accept`);
@@ -321,13 +342,19 @@ const DeliveryOrderDetail = () => {
                         </h3>
 
                         {st === "assigned" && (
-                            <button
-                                disabled={actionLoading}
-                                onClick={handleAccept}
-                                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 font-black text-xs uppercase tracking-wider shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all"
-                            >
-                                {actionLoading ? "Processing..." : "Accept Delivery Assignment"}
-                            </button>
+                            partnerAvailability === "offline" ? (
+                                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold text-center">
+                                    ⚠️ You are currently OFFLINE. Toggle duty to ONLINE in the top navigation to accept this shipment.
+                                </div>
+                            ) : (
+                                <button
+                                    disabled={actionLoading}
+                                    onClick={handleAccept}
+                                    className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 font-black text-xs uppercase tracking-wider shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all"
+                                >
+                                    {actionLoading ? "Processing..." : "Accept Delivery Assignment"}
+                                </button>
+                            )
                         )}
 
                         {st === "accepted" && (

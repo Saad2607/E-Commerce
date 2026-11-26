@@ -198,7 +198,26 @@ describe("QuickKart Delivery Partner & Logistics Test Suite", () => {
         assert.equal(orderMock.getStatus(), 201);
         const createdOrder = orderMock.getJSON();
 
-        // B. Admin assigns order to delivery partner
+        // B0. Admin CANNOT assign order while delivery partner is OFFLINE
+        const offlineAssignMock = createMockReqRes(
+            {
+                partnerId: partner._id,
+                estimatedDeliveryDate: new Date(Date.now() + 86400000),
+                notes: "Call customer on arrival",
+            },
+            { id: createdOrder._id },
+            {},
+            adminUser
+        );
+        await adminController.assignOrderDeliveryPartner(offlineAssignMock.req, offlineAssignMock.res);
+        assert.equal(offlineAssignMock.getStatus(), 400);
+        assert.match(offlineAssignMock.getJSON().msg, /OFFLINE/i);
+
+        // Turn delivery partner ONLINE
+        partner.availabilityStatus = "online";
+        await partner.save();
+
+        // B. Admin assigns order to online delivery partner
         const assignMock = createMockReqRes(
             {
                 partnerId: partner._id,
@@ -217,7 +236,19 @@ describe("QuickKart Delivery Partner & Logistics Test Suite", () => {
         assert.equal(order.deliveryStatus, "assigned");
         assert.equal(order.status, "Shipped");
 
-        // C. Delivery partner accepts assignment
+        // C0. Delivery partner CANNOT accept assignment if OFFLINE
+        partner.availabilityStatus = "offline";
+        await partner.save();
+        const offlineAcceptMock = createMockReqRes({}, { id: order._id }, {}, partnerUser, partner);
+        await deliveryController.acceptDelivery(offlineAcceptMock.req, offlineAcceptMock.res);
+        assert.equal(offlineAcceptMock.getStatus(), 400);
+        assert.match(offlineAcceptMock.getJSON().msg, /offline/i);
+
+        // Turn partner back ONLINE to accept
+        partner.availabilityStatus = "online";
+        await partner.save();
+
+        // C. Delivery partner accepts assignment while ONLINE
         const acceptMock = createMockReqRes({}, { id: order._id }, {}, partnerUser, partner);
         await deliveryController.acceptDelivery(acceptMock.req, acceptMock.res);
         assert.equal(acceptMock.getStatus(), 200);

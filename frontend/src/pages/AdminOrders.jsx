@@ -115,6 +115,12 @@ const AdminOrders = () => {
             return;
         }
 
+        const chosen = availablePartners.find((p) => p._id === selectedPartnerId);
+        if (chosen && chosen.availabilityStatus !== "online") {
+            showError(`Cannot assign: ${chosen.fullName} is currently OFFLINE. Only online partners can receive dispatches.`);
+            return;
+        }
+
         setAssigning(true);
         try {
             const isReassign = Boolean(assignModalOrder.deliveryPartner?.partnerId);
@@ -446,51 +452,64 @@ const AdminOrders = () => {
                                         No active delivery partners currently approved. Please approve a driver from the Delivery Fleet section.
                                     </div>
                                 ) : (
-                                    <div className="max-h-52 overflow-y-auto space-y-2 border border-gray-200 dark:border-gray-800 rounded-xl p-2">
-                                        {availablePartners.map((partner) => (
-                                            <label
-                                                key={partner._id}
-                                                className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                                                    selectedPartnerId === partner._id
-                                                        ? "bg-amber-500/15 border-amber-500/50"
-                                                        : "border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40"
-                                                }`}
-                                            >
-                                                <div className="flex items-center gap-2.5">
-                                                    <input
-                                                        type="radio"
-                                                        name="partnerSelect"
-                                                        value={partner._id}
-                                                        checked={selectedPartnerId === partner._id}
-                                                        onChange={() => setSelectedPartnerId(partner._id)}
-                                                        className="text-amber-500 focus:ring-amber-400"
-                                                    />
-                                                    <div>
-                                                        <p className="font-bold text-gray-900 dark:text-white">
-                                                            {partner.fullName}
-                                                        </p>
-                                                        <p className="text-[11px] text-gray-500 font-mono">
-                                                            {partner.vehicleType} ({partner.vehicleNumber}) · {partner.phone}
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                <div className="text-right">
-                                                    <span
-                                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                                            partner.availabilityStatus === "online"
-                                                                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                                                                : "bg-gray-200 dark:bg-gray-800 text-gray-500"
+                                    <div className="space-y-2">
+                                        {availablePartners.every((p) => p.availabilityStatus !== "online") && (
+                                            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-xs font-semibold mb-2">
+                                                ⚠️ <strong>All Delivery Partners are Offline:</strong> None of the approved fleet drivers are currently online. Drivers must toggle duty to <strong>ONLINE</strong> in their delivery portal before receiving new assignments.
+                                            </div>
+                                        )}
+                                        <div className="max-h-52 overflow-y-auto space-y-2 border border-gray-200 dark:border-gray-800 rounded-xl p-2">
+                                            {availablePartners.map((partner) => {
+                                                const isOnline = partner.availabilityStatus === "online";
+                                                return (
+                                                    <label
+                                                        key={partner._id}
+                                                        className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors ${
+                                                            !isOnline
+                                                                ? "opacity-50 cursor-not-allowed bg-gray-50/60 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800"
+                                                                : selectedPartnerId === partner._id
+                                                                  ? "bg-amber-500/15 border-amber-500/50 cursor-pointer"
+                                                                  : "border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/40 cursor-pointer"
                                                         }`}
                                                     >
-                                                        ● {partner.availabilityStatus}
-                                                    </span>
-                                                    <p className="text-[10px] text-gray-400 mt-0.5">
-                                                        Load: {partner.activeWorkload || 0}
-                                                    </p>
-                                                </div>
-                                            </label>
-                                        ))}
+                                                        <div className="flex items-center gap-2.5">
+                                                            <input
+                                                                type="radio"
+                                                                name="partnerSelect"
+                                                                value={partner._id}
+                                                                disabled={!isOnline}
+                                                                checked={selectedPartnerId === partner._id}
+                                                                onChange={() => isOnline && setSelectedPartnerId(partner._id)}
+                                                                className="text-amber-500 focus:ring-amber-400 disabled:opacity-30"
+                                                            />
+                                                            <div>
+                                                                <p className="font-bold text-gray-900 dark:text-white">
+                                                                    {partner.fullName}
+                                                                </p>
+                                                                <p className="text-[11px] text-gray-500 font-mono">
+                                                                    {partner.vehicleType} ({partner.vehicleNumber}) · {partner.phone}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="text-right">
+                                                            <span
+                                                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                                                    isOnline
+                                                                        ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                                                                        : "bg-red-500/10 text-red-500 dark:text-red-400 border border-red-500/20"
+                                                                }`}
+                                                            >
+                                                                ● {isOnline ? "ONLINE" : "OFFLINE (Unavailable)"}
+                                                            </span>
+                                                            <p className="text-[10px] text-gray-400 mt-0.5">
+                                                                Load: {partner.activeWorkload || 0}
+                                                            </p>
+                                                        </div>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 )}
                             </div>
