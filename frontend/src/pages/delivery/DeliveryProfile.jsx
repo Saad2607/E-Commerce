@@ -137,6 +137,21 @@ const DeliveryProfile = () => {
                             </div>
                         </div>
 
+                        {/* Driver Earnings & Compensation */}
+                        <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+                            <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Payout Rate / Delivery</span>
+                            <span className="text-xs font-black text-amber-600 dark:text-amber-400 font-mono">
+                                ₹50.00
+                            </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
+                            <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Total Lifetime Earnings</span>
+                            <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                                ₹{(profile?.totalEarnings ?? (profile?.completedDeliveries || 0) * 50).toLocaleString("en-IN")}
+                            </span>
+                        </div>
+
                         <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-gray-800">
                             <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">Successful Deliveries</span>
                             <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono">

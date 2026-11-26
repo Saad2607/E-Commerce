@@ -84,6 +84,11 @@ const orderSchema = new mongoose.Schema(
             default: "",
         },
 
+        driverPayout: {
+            type: Number,
+            default: 50,
+        },
+
         deliveryFailureReason: {
             type: String,
             default: "",

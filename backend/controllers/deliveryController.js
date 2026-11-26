@@ -269,7 +269,17 @@ exports.getDeliveryProfile = async (req, res) => {
         if (!partner) {
             return res.status(404).json({ msg: "Delivery partner profile not found." });
         }
-        return res.json(partner);
+        const completed = partner.completedDeliveries || 0;
+        const totalEarnings =
+            partner.totalEarnings && partner.totalEarnings > 0
+                ? partner.totalEarnings
+                : completed * 50;
+
+        return res.json({
+            ...partner.toObject(),
+            totalEarnings,
+            payoutPerOrder: 50,
+        });
     } catch (err) {
         return res.status(500).json({ msg: err.message });
     }
@@ -308,7 +318,7 @@ exports.updateDeliveryProfile = async (req, res) => {
  */
 exports.updateAvailabilityStatus = async (req, res) => {
     try {
-        const { availabilityStatus } = req.body;
+        const availabilityStatus = req.body.availabilityStatus || req.body.status;
 
         if (!["online", "offline"].includes(availabilityStatus)) {
             return res.status(400).json({ msg: "Invalid availability status. Choose online or offline." });
@@ -703,9 +713,12 @@ exports.verifyDeliveryOtp = async (req, res) => {
 
         await order.save();
 
-        // Update partner metrics
+        // Update partner metrics & add 50 rupees delivery charge/income per order
+        const DELIVERY_PAYOUT = 50;
+        order.driverPayout = DELIVERY_PAYOUT;
         req.partner.completedDeliveries = (req.partner.completedDeliveries || 0) + 1;
         req.partner.totalDeliveries = (req.partner.totalDeliveries || 0) + 1;
+        req.partner.totalEarnings = (req.partner.totalEarnings || 0) + DELIVERY_PAYOUT;
         req.partner.availabilityStatus = "online";
         await req.partner.save();
 
@@ -868,19 +881,32 @@ exports.getDeliveryStats = async (req, res) => {
             }),
         ]);
 
+        const DELIVERY_CHARGE_PER_ORDER = 50;
+        const totalDeliveredCount = totalDelivered || 0;
+        const todayDeliveredCount = deliveredToday || 0;
+        const lifetimeEarnings =
+            req.partner.totalEarnings && req.partner.totalEarnings > 0
+                ? req.partner.totalEarnings
+                : totalDeliveredCount * DELIVERY_CHARGE_PER_ORDER;
+        const todayEarnings = todayDeliveredCount * DELIVERY_CHARGE_PER_ORDER;
+
         return res.json({
             todayAssigned,
             pendingOrders,
             pickedUpOrders,
             outForDeliveryOrders,
-            deliveredToday,
-            totalDelivered,
+            deliveredToday: todayDeliveredCount,
+            totalDelivered: totalDeliveredCount,
             totalFailed,
             availabilityStatus: req.partner.availabilityStatus,
             accountStatus: req.partner.accountStatus,
             rating: req.partner.rating,
             vehicleType: req.partner.vehicleType,
             vehicleNumber: req.partner.vehicleNumber,
+            // 💰 50 Rupees Delivery Charge Income
+            payoutPerOrder: DELIVERY_CHARGE_PER_ORDER,
+            todayEarnings,
+            totalEarnings: lifetimeEarnings,
         });
     } catch (err) {
         return res.status(500).json({ msg: err.message });
@@ -896,6 +922,32 @@ exports.getNotifications = async (req, res) => {
     try {
         const partner = await DeliveryPartner.findById(req.partner._id).select("notifications");
         return res.json((partner?.notifications || []).reverse());
+    } catch (err) {
+        return res.status(500).json({ msg: err.message });
+    }
+};
+
+/**
+ * @route   PUT /api/delivery/notifications/read-all
+ * @desc    Mark all partner notifications as read
+ * @access  Private (Delivery Partner)
+ */
+exports.markAllNotificationsRead = async (req, res) => {
+    try {
+        const partner = req.partner;
+        if (partner.notifications && partner.notifications.length > 0) {
+            let modified = false;
+            partner.notifications.forEach((n) => {
+                if (!n.read) {
+                    n.read = true;
+                    modified = true;
+                }
+            });
+            if (modified) {
+                await partner.save();
+            }
+        }
+        return res.json({ success: true, msg: "All notifications marked as read." });
     } catch (err) {
         return res.status(500).json({ msg: err.message });
     }

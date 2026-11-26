@@ -261,6 +261,30 @@ const DeliveryOrderDetail = () => {
 
                 {/* Right Col: Payment Summary & Action Center */}
                 <div className="space-y-6">
+                    {/* Driver Delivery Payout Banner */}
+                    <div className="qk-card p-5 border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-yellow-400/5 to-transparent shadow-md">
+                        <div className="flex items-center justify-between mb-2">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                                <FaMoneyBillWave /> Driver Payout
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 shadow-gold-sm">
+                                ₹50.00 Fixed
+                            </span>
+                        </div>
+                        <div className="flex items-baseline justify-between mt-1">
+                            <div>
+                                <p className="text-2xl font-black text-gray-900 dark:text-white gold-gradient-text">
+                                    ₹50.00
+                                </p>
+                                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                                    {st === "delivered"
+                                        ? "✅ ₹50 credited to your driver wallet upon OTP confirmation."
+                                        : "⏳ Will be credited automatically upon customer OTP verification."}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Financial / Payment Mode Banner */}
                     <div
                         className={`qk-card p-6 border shadow-md ${

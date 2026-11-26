@@ -20,16 +20,22 @@ const DeliveryDashboard = () => {
     const [stats, setStats] = useState({});
     const [activeOrders, setActiveOrders] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [availability, setAvailability] = useState("online");
+    const [toggling, setToggling] = useState(false);
     const navigate = useNavigate();
 
     const fetchDashboardData = async () => {
         try {
-            const [statsRes, ordersRes] = await Promise.all([
+            const [statsRes, ordersRes, profileRes] = await Promise.all([
                 API.get("/delivery/stats"),
                 API.get("/delivery/orders?tab=out_for_delivery"),
+                API.get("/delivery/profile").catch(() => ({ data: {} })),
             ]);
             setStats(statsRes.data || {});
             setActiveOrders(ordersRes.data || []);
+            if (profileRes.data?.availabilityStatus) {
+                setAvailability(profileRes.data.availabilityStatus);
+            }
         } catch {
             showError("Failed to fetch dashboard metrics");
         } finally {
@@ -39,7 +45,36 @@ const DeliveryDashboard = () => {
 
     useEffect(() => {
         fetchDashboardData();
+
+        const onStatusChange = (e) => {
+            if (e.detail) setAvailability(e.detail);
+        };
+        window.addEventListener("qk-delivery-status-changed", onStatusChange);
+        return () => window.removeEventListener("qk-delivery-status-changed", onStatusChange);
     }, []);
+
+    const handleToggleDuty = async () => {
+        if (availability === "on_delivery") {
+            showError("Cannot change status while on an active delivery run.");
+            return;
+        }
+        const nextStatus = availability === "online" ? "offline" : "online";
+        setToggling(true);
+        try {
+            const { data } = await API.patch("/delivery/status", {
+                availabilityStatus: nextStatus,
+            });
+            setAvailability(data.availabilityStatus);
+            window.dispatchEvent(
+                new CustomEvent("qk-delivery-status-changed", { detail: data.availabilityStatus })
+            );
+            showSuccess(data.msg || `Duty status updated to ${data.availabilityStatus.toUpperCase()}`);
+        } catch (err) {
+            showError(err.response?.data?.msg || "Failed to update duty status");
+        } finally {
+            setToggling(false);
+        }
+    };
 
     const kpis = [
         {
@@ -85,6 +120,145 @@ const DeliveryDashboard = () => {
             title="Logistics Operations"
             subtitle="Real-time dispatch overview, doorstep fulfillment, and task manager"
         >
+            {/* Duty Status & Driver Income Hero Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-7">
+                {/* Duty Status Interactive Animated Toggle Card */}
+                <div className="lg:col-span-7 qk-card p-5 sm:p-6 border-gray-200 dark:border-gray-800 shadow-md relative overflow-hidden flex flex-col justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                                Live Duty Control
+                            </span>
+                            <h2 className="text-lg font-black text-gray-900 dark:text-white flex items-center gap-2 mt-0.5">
+                                {availability === "online" ? (
+                                    <>
+                                        <span className="w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+                                        Online & Ready for Dispatch
+                                    </>
+                                ) : availability === "on_delivery" ? (
+                                    <>
+                                        <span className="w-3 h-3 rounded-full bg-purple-500 animate-pulse" />
+                                        Active Delivery in Progress
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="w-3 h-3 rounded-full bg-gray-400" />
+                                        Offline / Off Duty
+                                    </>
+                                )}
+                            </h2>
+                        </div>
+
+                        {/* Animated Large Toggle Switch */}
+                        <div className="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handleToggleDuty}
+                                disabled={toggling || availability === "on_delivery"}
+                                title={
+                                    availability === "on_delivery"
+                                        ? "Currently delivering package"
+                                        : `Click to switch to ${availability === "online" ? "Offline" : "Online"}`
+                                }
+                                className={`relative inline-flex items-center h-10 rounded-full p-1 transition-all duration-300 focus:outline-none shadow-md ${
+                                    availability === "online"
+                                        ? "w-28 bg-gradient-to-r from-emerald-500 to-teal-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]"
+                                        : availability === "on_delivery"
+                                          ? "w-32 bg-purple-600 shadow-[0_0_15px_rgba(147,51,234,0.4)]"
+                                          : "w-28 bg-gray-300 dark:bg-gray-700 hover:bg-gray-400 dark:hover:bg-gray-600"
+                                }`}
+                                aria-label="Toggle Online/Offline status"
+                            >
+                                <span
+                                    className={`absolute text-xs font-black uppercase tracking-wider select-none transition-opacity duration-200 ${
+                                        availability === "online"
+                                            ? "left-3 text-white"
+                                            : availability === "on_delivery"
+                                              ? "left-3 text-white"
+                                              : "right-3 text-gray-700 dark:text-gray-300"
+                                    }`}
+                                >
+                                    {toggling
+                                        ? "..."
+                                        : availability === "online"
+                                          ? "ONLINE"
+                                          : availability === "on_delivery"
+                                            ? "ON RUN"
+                                            : "OFFLINE"}
+                                </span>
+                                <span
+                                    className={`inline-block w-8 h-8 rounded-full bg-white shadow-lg transform transition-all duration-300 ease-out flex items-center justify-center ${
+                                        availability === "online"
+                                            ? "translate-x-[68px]"
+                                            : availability === "on_delivery"
+                                              ? "translate-x-[84px]"
+                                              : "translate-x-0"
+                                    }`}
+                                >
+                                    {availability === "online" ? (
+                                        <span className="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-pulse" />
+                                    ) : availability === "on_delivery" ? (
+                                        <span className="w-3.5 h-3.5 rounded-full bg-purple-600 animate-ping" />
+                                    ) : (
+                                        <span className="w-3 h-3 rounded-full bg-gray-400" />
+                                    )}
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                        {availability === "online"
+                            ? "🟢 Your vehicle is visible to the central logistics dispatch team. New delivery assignments will be routed to your queue."
+                            : availability === "on_delivery"
+                              ? "🟣 You are currently delivering an in-flight shipment. Fulfill the active order or verify the OTP to update availability."
+                              : "⚪ You are currently off duty. Switch to ONLINE whenever you are ready to receive orders and start earning delivery fees."}
+                    </p>
+                </div>
+
+                {/* Driver Income & Compensation Card */}
+                <div className="lg:col-span-5 qk-card p-5 sm:p-6 border-gray-200 dark:border-gray-800 shadow-md relative overflow-hidden bg-gradient-to-br from-amber-500/10 via-yellow-400/5 to-transparent border-amber-500/30 flex flex-col justify-between">
+                    <div>
+                        <div className="flex items-center justify-between mb-3">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                                <FaMoneyBillWave /> Driver Payout
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-500 to-yellow-400 text-gray-950 shadow-gold-sm">
+                                ₹50 / Order Fixed
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 mt-2">
+                            <div>
+                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">
+                                    Today's Earnings
+                                </span>
+                                <p className="text-2xl font-black text-gray-900 dark:text-white gold-gradient-text mt-0.5">
+                                    ₹{(stats.todayEarnings ?? (stats.deliveredToday || 0) * 50).toLocaleString("en-IN")}
+                                </p>
+                                <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                    {stats.deliveredToday || 0} deliveries today
+                                </span>
+                            </div>
+                            <div>
+                                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider block">
+                                    Lifetime Earnings
+                                </span>
+                                <p className="text-2xl font-black text-gray-900 dark:text-white text-emerald-600 dark:text-emerald-400 mt-0.5">
+                                    ₹{(stats.totalEarnings ?? (stats.totalDelivered || 0) * 50).toLocaleString("en-IN")}
+                                </p>
+                                <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                    {stats.totalDelivered || 0} completed
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-3 pt-2.5 border-t border-amber-500/20">
+                        ⚡ ₹50 delivery charge credited automatically upon customer OTP verification.
+                    </p>
+                </div>
+            </div>
+
             {/* KPI Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-7">
                 {kpis.map(({ label, value, icon: Icon, color }) => (

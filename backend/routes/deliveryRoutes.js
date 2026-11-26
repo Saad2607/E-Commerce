@@ -20,6 +20,7 @@ const {
     getDeliveryStats,
     getNotifications,
     markNotificationRead,
+    markAllNotificationsRead,
 } = require("../controllers/deliveryController");
 
 // Public registration & login
@@ -33,6 +34,9 @@ router.use(deliveryPartner);
 router.get("/profile", getDeliveryProfile);
 router.put("/profile", updateDeliveryProfile);
 router.patch("/status", updateAvailabilityStatus);
+router.put("/status", updateAvailabilityStatus);
+router.patch("/availability", updateAvailabilityStatus);
+router.put("/availability", updateAvailabilityStatus);
 router.get("/stats", getDeliveryStats);
 
 // Orders & Lifecycle
@@ -47,6 +51,7 @@ router.post("/orders/:id/fail", markDeliveryFailed);
 
 // Notifications
 router.get("/notifications", getNotifications);
+router.put("/notifications/read-all", markAllNotificationsRead);
 router.put("/notifications/:id/read", markNotificationRead);
 
 module.exports = router;

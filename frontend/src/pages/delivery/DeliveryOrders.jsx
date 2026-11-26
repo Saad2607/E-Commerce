@@ -171,8 +171,11 @@ const DeliveryOrders = () => {
                                         <p className="text-lg font-black text-gray-900 dark:text-white gold-gradient-text">
                                             ₹{order.totalPrice}
                                         </p>
-                                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                                        <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 block">
                                             {isCod ? "Cash on Delivery" : "Prepaid Online"}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-400/30 mt-1">
+                                            💰 Driver Payout: ₹50
                                         </span>
                                     </div>
                                 </div>

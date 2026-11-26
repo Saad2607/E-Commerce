@@ -196,10 +196,21 @@ exports.updateOrderStatus = async (req, res) => {
         if (req.body.status === "Delivered") {
             order.isDelivered = true;
             order.deliveredAt = Date.now();
+            order.driverPayout = 50;
             // If COD, mark paid upon successful delivery
             if (order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD") {
                 order.isPaid = true;
                 order.paidAt = Date.now();
+            }
+
+            if (order.deliveryPartner?.partnerId && order.deliveryStatus !== "delivered") {
+                order.deliveryStatus = "delivered";
+                order.deliveryPartner.deliveredAt = Date.now();
+                const DeliveryPartner = require("../models/DeliveryPartner");
+                await DeliveryPartner.findByIdAndUpdate(order.deliveryPartner.partnerId, {
+                    $inc: { completedDeliveries: 1, totalDeliveries: 1, totalEarnings: 50 },
+                    availabilityStatus: "online",
+                });
             }
         }
 

@@ -1,12 +1,36 @@
 # QuickKart 🛒
 
-**QuickKart** is a production-ready, full-stack MERN luxury e-commerce platform featuring cryptographic 6-digit email OTP verification, passwordless email login, Razorpay payments, interactive analytics dashboards, order tracking with PDF invoices, dual light/dark themes, and native Gmail SMTP delivery.
+**QuickKart** is a production-grade, full-stack MERN luxury e-commerce platform featuring cryptographic 6-digit email OTP verification, passwordless email login, multi-channel payment gateways (Razorpay & COD), a complete last-mile **Delivery Partner Logistics System** with ₹50 driver income per order and doorstep OTP handoff, interactive analytics dashboards, order tracking with PDF tax invoices, dual light/dark themes, and native Gmail SMTP delivery.
 
 ---
 
 ## 🌟 Key Features
 
-### 🔐 Account Security & OTP Verification
+### 🚚 Delivery Partner Logistics System & Driver Income Engine
+- **Role-Based Fleet Separation**: Dedicated `delivery_partner` role with strict backend route protection preventing unauthorized access to customer or admin capabilities.
+- **Dedicated Partner Portal**:
+  - Direct login at `/delivery/login` and agent registration at `/delivery/register`.
+  - Smart automatic redirect: delivery partners signing in from the main login modal are routed directly to `/delivery/dashboard`.
+- **Live Duty Control (Online / Offline)**:
+  - Fluid slider toggle switch with micro-animations (pulsing ripple, sliding knob, and live duty status indicators).
+  - Two-way real-time state synchronization across top navigation bar and dashboard hero card.
+  - Active run safety lock preventing going offline during an active doorstep transit.
+- **Driver Income Engine (₹50 / Delivery)**:
+  - Guaranteed ₹50 delivery charge payout credited to the driver wallet upon every successful customer OTP verification.
+  - Real-time earnings tracking on the dashboard (Today's Earnings and Lifetime Earnings).
+  - Payout indicators on order cards and detailed financial breakdowns.
+- **Doorstep 6-Digit Delivery OTP Verification**:
+  - When an order transitions to *Out for Delivery*, a secure cryptographic 6-digit OTP is automatically generated and emailed to the customer.
+  - Delivery partner verifies the customer OTP at the doorstep before package handoff, eliminating fraudulent fulfillment claims.
+- **Fleet Notification Center**:
+  - Real-time alert notifications for new shipments, pickups, and dispatches.
+  - Dynamic unread badge counter that automatically clears when opening the drawer or clicking *Mark all read*.
+  - Click-through navigation directly to assigned order details.
+- **Admin Fleet Management**:
+  - Centralized fleet control at `/admin/delivery-partners`.
+  - Approve pending agent registrations, view live duty status, track completed/failed runs, and assign orders based on real-time availability.
+
+### 🔐 Account Security & Cryptographic OTP Verification
 - **6-Digit Registration OTP**: Enforces email verification via cryptographic 6-digit OTP before account activation.
 - **Passwordless Email OTP Login**: Sign in securely without a password using an auto-tabbed 6-digit one-time code.
 - **Secure Password Reset**: Multi-step verification with 6-digit reset codes and purpose-bound HMAC tokens.
@@ -15,23 +39,28 @@
   - 5-minute expiration window (`OTP_TTL_MINUTES=5`).
   - 60-second cooldown timer preventing spam/flooding (`OTP_RESEND_COOLDOWN_SECONDS=60`).
   - Maximum attempt locking (5 attempts per challenge).
-- **Sensitive Action Re-authentication**: Updating passwords or email addresses requires current password re-authentication and verification.
+- **Sensitive Action Re-authentication**: Updating passwords or email addresses requires current password re-authentication and OTP verification on the proposed email.
 - **Privacy Masking**: User emails are automatically masked (e.g. `m*******7@gmail.com`) across all verification and OTP screens.
 
-### 🛍️ Customer Experience
+### 🛍️ Customer Experience & Payments
 - **Luxury UI & Dual Themes**: Obsidian luxury aesthetic with instant dark and light mode toggle (zero FOUC / theme flash on page refresh).
-- **Product Catalog**: Real-time search, category filtering, price sorting, and responsive pagination.
-- **Product Details**: High-resolution image galleries, customer reviews, ratings, and stock status.
+- **Multiple Payment Gateways**:
+  - **Razorpay**: Instant online checkout supporting Credit/Debit Cards, UPI, Netbanking, and Wallets.
+  - **Cash on Delivery (COD)**: Doorstep cash/UPI collection with automated driver collection instructions.
+- **Product Catalog & Responsive Imagery**:
+  - Real-time search, category filtering, price sorting, and responsive pagination.
+  - Adaptive, responsive image galleries on product detail views.
+- **Post-Delivery Product Reviews**:
+  - Verified buyers can submit star ratings and detailed reviews on the *My Orders* page once an item is marked delivered.
 - **Cart & Wishlist**: Persistent shopping cart and wishlist management with instant counter updates.
-- **Secure Checkout**: Seamless **Razorpay** checkout supporting Cards, UPI, Netbanking, and Wallets.
-- **Order Management & PDF Invoices**: Real-time order status tracking with downloadable PDF tax invoices generated via PDFKit.
-- **Mobile Responsive**: Native-like mobile experience with responsive bottom navigation.
+- **Order Management & PDF Invoices**: Real-time order tracking with downloadable PDF tax invoices generated via PDFKit.
+- **Mobile Responsive**: Native-like mobile experience with responsive bottom navigation for both customer and delivery partner portals.
 
 ### 📊 Admin Management
 - **Interactive Analytics & Trends**: 3-tab data visualization using Recharts (Revenue Area Charts, Monthly Sales Bar Charts, and Category Breakdowns).
-- **Order Tracking**: Chronologically sorted orders (newest orders appear first) with status badges and quick fulfillment actions.
+- **Order Tracking & Dispatch**: Chronologically sorted orders with status badges, delivery partner assignment modals, and fulfillment workflow controls.
 - **Product Management**: Create, edit, and delete products with automatic Cloudinary image uploading.
-- **User Role Management**: Role-based access control (`isAdmin`) protecting admin dashboards and APIs.
+- **User Role Management**: Role-based access control protecting admin dashboards and APIs.
 
 ---
 
@@ -43,10 +72,10 @@
 | **Backend** | Node.js, Express.js (v5), Mongoose (v9), JSON Web Tokens (JWT), bcryptjs, Crypto (HMAC SHA-256) |
 | **Database** | MongoDB Atlas (with Mongoose connection pooling for serverless) |
 | **Email Delivery** | Nodemailer with native Gmail SMTP (`service: 'gmail'`) & Google App Passwords |
-| **Payments** | Razorpay SDK |
+| **Payments** | Razorpay SDK, Cash on Delivery (COD) Workflow |
 | **Cloud Storage** | Cloudinary (Product & asset image hosting) |
 | **Document Generation**| PDFKit |
-| **Testing** | Node.js native test runner (`node --test`), automated auth & security test suite |
+| **Testing** | Node.js native test runner (`node --test`), automated auth, security, and logistics test suites |
 | **Deployment** | Vercel (Frontend & Serverless Backend) |
 
 ---
@@ -57,21 +86,23 @@
 E-Commerce/
 ├── backend/
 │   ├── config/             # Database connection, email configuration, environment validation
-│   ├── controllers/        # Auth, product, cart, order, payment, and admin controllers
-│   ├── middleware/         # JWT verification, admin authorization, error handlers
-│   ├── models/             # Mongoose schemas: User, Product, Order, OtpChallenge, RateLimit
-│   ├── routes/             # RESTful API route definitions
+│   ├── controllers/        # Auth, product, cart, order, payment, delivery, and admin controllers
+│   ├── middleware/         # JWT verification, admin authorization, delivery partner guards
+│   ├── models/             # Mongoose schemas: User, DeliveryPartner, Product, Order, OtpChallenge
+│   ├── routes/             # RESTful API route definitions (auth, products, orders, delivery, etc.)
 │   ├── scripts/            # CLI utilities (legacy user migration, manual verification)
-│   ├── tests/              # 22 automated end-to-end security & auth test cases
+│   ├── tests/              # 26 automated end-to-end security, auth & delivery partner test cases
 │   ├── utils/              # Email delivery service, OTP challenge generator, invoice builder
 │   ├── vercel.json         # Vercel serverless deployment configuration
 │   └── server.js           # Express application entrypoint
 ├── frontend/
 │   ├── public/             # Static assets, favicon, QuickKart logo
 │   ├── src/
-│   │   ├── components/     # Navbar, MobileNav, AuthCard, ProductCard, AdminLayout, Loader
+│   │   ├── components/     # Navbar, DeliveryLayout, AdminLayout, DeliveryTimeline, AuthCard
 │   │   ├── features/       # Redux Toolkit slices (authSlice, cartSlice, wishlistSlice)
-│   │   ├── pages/          # Home, Login, Register, VerifyEmail, VerifyResetOtp, Profile, AdminDashboard, etc.
+│   │   ├── pages/          # Customer store pages, Admin panel, and Delivery partner screens:
+│   │   │   ├── delivery/   # DeliveryDashboard, DeliveryOrders, DeliveryOrderDetail, DeliveryProfile, DeliveryRegister
+│   │   │   ├── admin/      # AdminDashboard, AdminOrders, AdminDeliveryPartners, etc.
 │   │   ├── services/       # Axios API client with silent background polling
 │   │   └── utils/          # Toast helpers, email masking, theme evaluators
 │   ├── index.html          # HTML template with synchronous inline theme evaluator
@@ -172,7 +203,7 @@ npm run dev
 
 ## 🧪 Automated Testing
 
-The backend includes a comprehensive 22-test automated suite covering OTP challenges, expiration, replay attacks, authentication middleware, and email mock dispatch.
+The backend includes a comprehensive 26-test automated suite covering OTP challenges, expiration, replay attacks, authentication middleware, delivery partner logistics workflows, and email mock dispatch.
 
 Run the test suite:
 ```bash
@@ -182,20 +213,15 @@ npm test
 
 Expected output:
 ```text
-ℹ tests 22
-ℹ suites 6
-ℹ pass 22
+ℹ tests 26
+ℹ suites 7
+ℹ pass 26
 ℹ fail 0
 ```
 
 ---
 
 ## 🌐 Production Deployment
-
-### Why Vercel is Recommended for Both Frontend & Backend
-* **Gmail SMTP Support**: Free hosting platforms like Render block outbound SMTP ports (465 and 587) on free plans. **Vercel allows Gmail SMTP**, delivering OTP emails in 1–2 seconds.
-* **Zero Cold-Start Lag**: Eliminates Render's 50-second free-tier spin-down delay.
-* **Unified Dashboard**: Manage frontend and serverless backend in one place.
 
 ### Deploying Backend to Vercel
 1. Go to [Vercel Dashboard](https://vercel.com/dashboard) -> **Add New...** -> **Project**.
@@ -216,6 +242,7 @@ Expected output:
 
 ## 🛡️ API Endpoints Summary
 
+### Authentication & Account Security
 | Method | Endpoint | Description | Access |
 |---|---|---|---|
 | `POST` | `/api/auth/register` | Register new user & issue 6-digit email OTP | Public |
@@ -230,16 +257,44 @@ Expected output:
 | `GET` | `/api/auth/profile` | Get current user profile | Private |
 | `PUT` | `/api/auth/profile` | Update profile information | Private |
 | `POST` | `/api/auth/change-password` | Change password (requires current password) | Private |
+
+### Delivery Partner Fleet & Logistics
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `POST` | `/api/delivery/register` | Register delivery agent (creates pending account) | Public |
+| `POST` | `/api/delivery/login` | Delivery partner authentication | Public |
+| `GET` | `/api/delivery/profile` | Get partner credentials, vehicle & earnings | Delivery Partner |
+| `PUT` | `/api/delivery/profile` | Update partner vehicle and contact details | Delivery Partner |
+| `PATCH/PUT` | `/api/delivery/status` | Toggle live duty availability (online / offline) | Delivery Partner |
+| `GET` | `/api/delivery/stats` | Delivery KPIs, today's & lifetime driver earnings | Delivery Partner |
+| `GET` | `/api/delivery/orders` | Get assigned shipment queue by status tab | Delivery Partner |
+| `GET` | `/api/delivery/orders/:id` | Get shipment details, items & navigation route | Delivery Partner |
+| `POST` | `/api/delivery/orders/:id/accept` | Accept shipment assignment | Delivery Partner |
+| `POST` | `/api/delivery/orders/:id/pickup` | Confirm hub package pickup | Delivery Partner |
+| `POST` | `/api/delivery/orders/:id/start` | Depart for delivery & issue customer OTP | Delivery Partner |
+| `POST` | `/api/delivery/orders/:id/verify-delivery` | Verify doorstep OTP, complete delivery & credit ₹50 | Delivery Partner |
+| `POST` | `/api/delivery/orders/:id/fail` | Mark delivery attempt failed with reason & notes | Delivery Partner |
+| `GET` | `/api/delivery/notifications` | Get fleet notifications and dispatch alerts | Delivery Partner |
+| `PUT` | `/api/delivery/notifications/read-all`| Mark all fleet notifications as read | Delivery Partner |
+| `PUT` | `/api/delivery/notifications/:id/read` | Mark individual notification as read | Delivery Partner |
+
+### Products, Cart, Orders & Admin
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
 | `GET` | `/api/products` | Get products with search, filter, and pagination | Public |
 | `GET` | `/api/products/:id` | Get product details & reviews | Public |
 | `POST` | `/api/products` | Create product (with Cloudinary image) | Admin |
+| `POST` | `/api/products/:id/reviews` | Submit product review & rating for delivered item | Private |
 | `GET` | `/api/cart` | Get user shopping cart | Private |
 | `POST` | `/api/cart` | Add/update cart items | Private |
 | `GET` | `/api/wishlist` | Get user wishlist | Private |
-| `POST` | `/api/orders` | Create order & trigger confirmation email | Private |
+| `POST` | `/api/orders` | Create order (Razorpay or COD) | Private |
 | `GET` | `/api/orders/:id/invoice` | Download PDF tax invoice | Private |
-| `GET` | `/api/admin/dashboard` | Get revenue stats & analytics trends | Admin |
-| `GET` | `/api/admin/orders` | Get chronologically sorted customer orders | Admin |
+| `GET` | `/api/admin/dashboard` | Revenue metrics, orders & product totals | Admin |
+| `GET` | `/api/admin/orders` | Chronologically sorted customer orders | Admin |
+| `GET` | `/api/admin/delivery-partners` | List fleet agents with status filter & stats | Admin |
+| `PUT` | `/api/admin/delivery-partners/:id/status` | Approve, activate, suspend or reject partner | Admin |
+| `POST` | `/api/admin/orders/:id/assign-delivery` | Assign shipment to delivery agent | Admin |
 
 ---
 
