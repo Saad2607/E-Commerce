@@ -12,6 +12,7 @@ const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const wishlistRoutes = require("./routes/wishlistRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const deliveryRoutes = require("./routes/deliveryRoutes");
 
 dotenv.config();
 validateEnv();
@@ -43,6 +44,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/delivery", deliveryRoutes);
 
 app.get("/", (req, res) => {
     res.send("QuickKart E-Commerce API is running...");

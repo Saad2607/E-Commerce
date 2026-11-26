@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { setLoader } from "./services/api";
 import { useLoader } from "./context/LoaderContext";
-import { ProtectedRoute, AdminRoute } from "./components/ProtectedRoute";
+import { ProtectedRoute, AdminRoute, DeliveryRoute } from "./components/ProtectedRoute";
 
 import Navbar from "./components/Navbar";
 import Loader from "./components/Loader";
@@ -25,7 +25,15 @@ import Profile from "./pages/Profile";
 import EditProfile from "./pages/EditProfile";
 import MyOrders from "./pages/MyOrders";
 import AdminOrders from "./pages/AdminOrders";
+import AdminDeliveryPartners from "./pages/AdminDeliveryPartners";
 import OrderSuccess from "./pages/OrderSuccess";
+
+import DeliveryLogin from "./pages/delivery/DeliveryLogin";
+import DeliveryRegister from "./pages/delivery/DeliveryRegister";
+import DeliveryDashboard from "./pages/delivery/DeliveryDashboard";
+import DeliveryOrders from "./pages/delivery/DeliveryOrders";
+import DeliveryOrderDetail from "./pages/delivery/DeliveryOrderDetail";
+import DeliveryProfile from "./pages/delivery/DeliveryProfile";
 import { FaShieldAlt, FaTruck, FaLock, FaCreditCard } from "react-icons/fa";
 
 function App() {
@@ -75,6 +83,15 @@ function App() {
 
             <Route path="/admin" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
             <Route path="/admin/orders" element={<AdminRoute><AdminOrders /></AdminRoute>} />
+            <Route path="/admin/delivery-partners" element={<AdminRoute><AdminDeliveryPartners /></AdminRoute>} />
+
+            {/* Delivery Partner Logistics Portal */}
+            <Route path="/delivery/login" element={<DeliveryLogin />} />
+            <Route path="/delivery/register" element={<DeliveryRegister />} />
+            <Route path="/delivery/dashboard" element={<DeliveryRoute><DeliveryDashboard /></DeliveryRoute>} />
+            <Route path="/delivery/orders" element={<DeliveryRoute><DeliveryOrders /></DeliveryRoute>} />
+            <Route path="/delivery/orders/:id" element={<DeliveryRoute><DeliveryOrderDetail /></DeliveryRoute>} />
+            <Route path="/delivery/profile" element={<DeliveryRoute><DeliveryProfile /></DeliveryRoute>} />
           </Routes>
         </main>
 
@@ -124,6 +141,7 @@ function App() {
                 <Link to="/edit-profile" className="block hover:text-amber-400 transition-colors">Security & Password</Link>
                 <Link to="/login" className="block hover:text-amber-400 transition-colors">Customer Sign In</Link>
                 <Link to="/register" className="block hover:text-amber-400 transition-colors">Create Account</Link>
+                <Link to="/delivery/login" className="block text-amber-500/80 hover:text-amber-400 font-bold transition-colors">🚚 Partner Fleet Portal</Link>
               </div>
             </div>
 

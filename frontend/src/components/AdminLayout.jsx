@@ -6,6 +6,7 @@ import {
     FaClipboardList,
     FaHome,
     FaUserShield,
+    FaTruck,
 } from "react-icons/fa";
 
 const AdminLayout = ({ title, subtitle, children }) => {
@@ -15,6 +16,7 @@ const AdminLayout = ({ title, subtitle, children }) => {
     const navItems = [
         { to: "/admin", label: "Dashboard", icon: FaChartBar },
         { to: "/admin/orders", label: "Orders", icon: FaClipboardList },
+        { to: "/admin/delivery-partners", label: "Delivery Fleet", icon: FaTruck },
         { to: "/", label: "Storefront", icon: FaHome },
     ];
 

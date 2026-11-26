@@ -54,6 +54,16 @@ exports.createOrder = async (req, res) => {
             totalPrice,
             isPaid: false,
             status: "Pending",
+            deliveryStatus: "unassigned",
+            deliveryTimeline: [
+                {
+                    status: "created",
+                    changedBy: "Customer",
+                    changedByRole: "customer",
+                    timestamp: new Date(),
+                    note: "Order placed successfully.",
+                },
+            ],
         });
 
         const createdOrder = await order.save();
@@ -114,6 +124,7 @@ exports.getMyOrders = async (req, res) => {
     try {
         const orders = await Order.find({ user: req.user._id })
             .populate("orderItems.product")
+            .populate("deliveryPartner.partnerId", "fullName vehicleType rating")
             .sort({ createdAt: -1 });
 
         res.json(orders);
@@ -158,6 +169,7 @@ exports.getAllOrders = async (req, res) => {
         const orders = await Order.find()
             .populate("user", "name email")
             .populate("orderItems.product")
+            .populate("deliveryPartner.partnerId", "fullName phone vehicleType vehicleNumber availabilityStatus accountStatus")
             .sort({ createdAt: -1 });
 
         res.json(orders);

@@ -45,16 +45,23 @@ const Navbar = ({ dark, setDark, search, setSearch }) => {
     }, [user]);
 
     const navLinks = user
-        ? [
-              { label: "Profile", path: "/profile" },
-              { label: "Edit Profile", path: "/edit-profile" },
-              ...(!user.isAdmin
-                  ? [{ label: "My Orders", path: "/my-orders" }]
-                  : [
-                        { label: "Admin Dashboard", path: "/admin" },
-                        { label: "Manage Orders", path: "/admin/orders" },
-                    ]),
-          ]
+        ? user.role === "delivery_partner"
+            ? [
+                  { label: "Delivery Dashboard", path: "/delivery/dashboard" },
+                  { label: "My Deliveries", path: "/delivery/orders" },
+                  { label: "Agent Profile", path: "/delivery/profile" },
+              ]
+            : [
+                  { label: "Profile", path: "/profile" },
+                  { label: "Edit Profile", path: "/edit-profile" },
+                  ...(!user.isAdmin && user.role !== "admin"
+                      ? [{ label: "My Orders", path: "/my-orders" }]
+                      : [
+                            { label: "Admin Dashboard", path: "/admin" },
+                            { label: "Manage Orders", path: "/admin/orders" },
+                            { label: "Delivery Fleet", path: "/admin/delivery-partners" },
+                        ]),
+              ]
         : [];
 
     return (
@@ -138,6 +145,11 @@ const Navbar = ({ dark, setDark, search, setSearch }) => {
                                                 {user.isAdmin && (
                                                     <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">
                                                         Store Admin
+                                                    </span>
+                                                )}
+                                                {user.role === "delivery_partner" && (
+                                                    <span className="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40">
+                                                        Delivery Partner
                                                     </span>
                                                 )}
                                             </div>

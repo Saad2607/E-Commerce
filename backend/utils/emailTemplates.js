@@ -309,6 +309,323 @@ exports.orderTemplate = (order, user, paymentId) => {
 };
 
 /**
+ * Customer: Delivery Partner Assigned
+ */
+exports.deliveryAssignedCustomerTemplate = (order, user, partner) => {
+    const est = order.estimatedDeliveryDate
+        ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", { dateStyle: "medium" })
+        : "In 1-2 business days";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #9ca3af; font-size: 13px;">Delivery Partner Assigned 🚚</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Great news! A dedicated QuickKart delivery agent has been assigned to transport your order.
+                                    </p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 24px;">
+                                        <tr>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Order Number</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold; font-family: monospace;">#${order._id}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Estimated Arrival</p>
+                                                <p style="margin: 0; color: #0284c7; font-weight: bold;">${est}</p>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Partner</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${partner?.fullName || "Assigned Agent"}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Vehicle</p>
+                                                <p style="margin: 0; color: #4b5563; font-weight: 600;">${partner?.vehicleType || "Express Carrier"}</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 1.5;">
+                                        You will receive another update with a secure <strong>Delivery OTP</strong> as soon as the agent departs for doorstep delivery.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics — Seamless Last-Mile Delivery</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Partner: New Delivery Assignment
+ */
+exports.deliveryAssignedPartnerTemplate = (order, partner) => {
+    const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Agent Hub</h1>
+                                    <p style="margin: 6px 0 0; color: #eab308; font-size: 13px; font-weight: bold;">New Shipment Assigned 📦</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${partner.fullName}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        A new delivery has been assigned to you. Please log in to your QuickKart Delivery Portal to review and accept the order.
+                                    </p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 24px;">
+                                        <tr>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Order ID</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold; font-family: monospace;">#${order._id}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Destination Area</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.shippingAddress?.city || "Local City"}, ${order.shippingAddress?.postalCode || ""}</p>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Payment Mode</p>
+                                                <p style="margin: 0; color: ${isCod ? "#d97706" : "#16a34a"}; font-weight: bold;">
+                                                    ${isCod ? `Cash on Delivery (Collect ₹${order.totalPrice})` : "Prepaid Online"}
+                                                </p>
+                                            </td>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Total Items</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.orderItems?.length || 1} Products</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics Dispatch Operations</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Out for Delivery with 6-Digit Delivery OTP
+ */
+exports.deliveryOutForDeliveryTemplate = (order, user, partner, otp) => {
+    const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #10b981; font-size: 14px; font-weight: bold;">Out for Delivery Today! 🚚💨</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Your package from QuickKart is currently out for delivery with our agent <strong>${partner?.fullName || "Agent"}</strong> and will reach your doorstep shortly!
+                                    </p>
+
+                                    <!-- OTP Box -->
+                                    <div style="background-color: #fefce8; border: 2px dashed #eab308; border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 24px;">
+                                        <p style="margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #854d0e; font-weight: 700;">
+                                            Customer Delivery Confirmation OTP
+                                        </p>
+                                        <div style="font-size: 40px; font-weight: 900; letter-spacing: 10px; color: #111827; font-family: monospace;">
+                                            ${otp}
+                                        </div>
+                                        <p style="margin: 10px 0 0; color: #854d0e; font-size: 13px;">
+                                            🔒 Share this 6-digit code with the delivery agent <strong>only after receiving your order</strong>.
+                                        </p>
+                                    </div>
+
+                                    ${
+                                        isCod
+                                            ? `
+                                        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
+                                            <p style="margin: 0; color: #92400e; font-size: 14px; font-weight: bold;">
+                                                💵 Cash on Delivery: ₹${order.totalPrice}
+                                            </p>
+                                            <p style="margin: 4px 0 0; color: #b45309; font-size: 13px;">
+                                                Please keep the exact amount or UPI payment ready upon delivery.
+                                            </p>
+                                        </div>
+                                        `
+                                            : ""
+                                    }
+
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 20px;">
+                                        <tr>
+                                            <td style="padding: 14px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Address</p>
+                                                <p style="margin: 0; color: #111827; font-size: 13px; font-weight: 600;">
+                                                    ${order.shippingAddress?.address}, ${order.shippingAddress?.city} - ${order.shippingAddress?.postalCode}
+                                                </p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics — Fast, Secure, Smart</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Order Delivered Successfully
+ */
+exports.deliveryCompletedCustomerTemplate = (order, user) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #065f46; padding: 28px 32px; border-bottom: 3px solid #10b981;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span></h1>
+                                    <p style="margin: 6px 0 0; color: #a7f3d0; font-size: 14px; font-weight: bold;">Order Delivered! 🎉📦</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Your order <strong>#${order._id}</strong> has been successfully delivered. We hope you love your new purchase!
+                                    </p>
+                                    <div style="background-color: #ecfdf5; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid #a7f3d0;">
+                                        <p style="margin: 0; color: #065f46; font-size: 14px; font-weight: bold;">
+                                            Delivered on: ${new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                                        </p>
+                                        <p style="margin: 4px 0 0; color: #047857; font-size: 13px;">
+                                            Your digital tax invoice is always ready to download in your QuickKart account.
+                                        </p>
+                                    </div>
+                                    <p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 1.5;">
+                                        Thank you for choosing QuickKart! If you experience any issues, please visit your account to reach support.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart — Fast & Smart Shopping</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Delivery Attempt Failed / Reschedule Notice
+ */
+exports.deliveryFailedCustomerTemplate = (order, user, reason, notes) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #991b1b; padding: 28px 32px; border-bottom: 3px solid #ef4444;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #fca5a5; font-size: 14px; font-weight: bold;">Delivery Attempt Update ⚠️</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Our delivery agent attempted to deliver your order <strong>#${order._id}</strong>, but was unable to complete the delivery.
+                                    </p>
+                                    <div style="background-color: #fef2f2; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid #fecaca;">
+                                        <p style="margin: 0; color: #991b1b; font-size: 14px; font-weight: bold;">
+                                            Reason: ${reason || "Delivery could not be completed"}
+                                        </p>
+                                        ${notes ? `<p style="margin: 4px 0 0; color: #b91c1c; font-size: 13px;">Agent Note: ${notes}</p>` : ""}
+                                    </div>
+                                    <p style="margin: 0; color: #4b5563; font-size: 14px; line-height: 1.6;">
+                                        Don't worry! Your package remains safe. Our logistics support team will contact you or reschedule the delivery attempt on the next business day.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics Support</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+
+/**
  * Existing Order Status Template (Preserved exactly)
  */
 exports.orderStatusTemplate = (order, user) => {
@@ -359,3 +676,320 @@ exports.orderStatusTemplate = (order, user) => {
         </html>
     `;
 };
+
+/**
+ * Customer: Delivery Partner Assigned
+ */
+exports.deliveryAssignedCustomerTemplate = (order, user, partner) => {
+    const est = order.estimatedDeliveryDate
+        ? new Date(order.estimatedDeliveryDate).toLocaleDateString("en-IN", { dateStyle: "medium" })
+        : "In 1-2 business days";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #9ca3af; font-size: 13px;">Delivery Partner Assigned 🚚</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Great news! A dedicated QuickKart delivery agent has been assigned to transport your order.
+                                    </p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 24px;">
+                                        <tr>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Order Number</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold; font-family: monospace;">#${order._id}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Estimated Arrival</p>
+                                                <p style="margin: 0; color: #0284c7; font-weight: bold;">${est}</p>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Partner</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${partner?.fullName || "Assigned Agent"}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Vehicle</p>
+                                                <p style="margin: 0; color: #4b5563; font-weight: 600;">${partner?.vehicleType || "Express Carrier"}</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                    <p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 1.5;">
+                                        You will receive another update with a secure <strong>Delivery OTP</strong> as soon as the agent departs for doorstep delivery.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics — Seamless Last-Mile Delivery</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Partner: New Delivery Assignment
+ */
+exports.deliveryAssignedPartnerTemplate = (order, partner) => {
+    const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Agent Hub</h1>
+                                    <p style="margin: 6px 0 0; color: #eab308; font-size: 13px; font-weight: bold;">New Shipment Assigned 📦</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${partner.fullName}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        A new delivery has been assigned to you. Please log in to your QuickKart Delivery Portal to review and accept the order.
+                                    </p>
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 24px;">
+                                        <tr>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Order ID</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold; font-family: monospace;">#${order._id}</p>
+                                            </td>
+                                            <td style="padding: 16px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Destination Area</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.shippingAddress?.city || "Local City"}, ${order.shippingAddress?.postalCode || ""}</p>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Payment Mode</p>
+                                                <p style="margin: 0; color: ${isCod ? "#d97706" : "#16a34a"}; font-weight: bold;">
+                                                    ${isCod ? `Cash on Delivery (Collect ₹${order.totalPrice})` : "Prepaid Online"}
+                                                </p>
+                                            </td>
+                                            <td style="padding: 16px 20px; border-top: 1px solid #e5e7eb;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Total Items</p>
+                                                <p style="margin: 0; color: #111827; font-weight: bold;">${order.orderItems?.length || 1} Products</p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics Dispatch Operations</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Out for Delivery with 6-Digit Delivery OTP
+ */
+exports.deliveryOutForDeliveryTemplate = (order, user, partner, otp) => {
+    const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #111827; padding: 28px 32px; border-bottom: 3px solid #eab308;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #10b981; font-size: 14px; font-weight: bold;">Out for Delivery Today! 🚚💨</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Your package from QuickKart is currently out for delivery with our agent <strong>${partner?.fullName || "Agent"}</strong> and will reach your doorstep shortly!
+                                    </p>
+
+                                    <!-- OTP Box -->
+                                    <div style="background-color: #fefce8; border: 2px dashed #eab308; border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 24px;">
+                                        <p style="margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: #854d0e; font-weight: 700;">
+                                            Customer Delivery Confirmation OTP
+                                        </p>
+                                        <div style="font-size: 40px; font-weight: 900; letter-spacing: 10px; color: #111827; font-family: monospace;">
+                                            ${otp}
+                                        </div>
+                                        <p style="margin: 10px 0 0; color: #854d0e; font-size: 13px;">
+                                            🔒 Share this 6-digit code with the delivery agent <strong>only after receiving your order</strong>.
+                                        </p>
+                                    </div>
+
+                                    ${
+                                        isCod
+                                            ? `
+                                        <div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px;">
+                                            <p style="margin: 0; color: #92400e; font-size: 14px; font-weight: bold;">
+                                                💵 Cash on Delivery: ₹${order.totalPrice}
+                                            </p>
+                                            <p style="margin: 4px 0 0; color: #b45309; font-size: 13px;">
+                                                Please keep the exact amount or UPI payment ready upon delivery.
+                                            </p>
+                                        </div>
+                                        `
+                                            : ""
+                                    }
+
+                                    <table width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb; border-radius: 12px; margin-bottom: 20px;">
+                                        <tr>
+                                            <td style="padding: 14px 20px;">
+                                                <p style="margin: 0 0 4px; color: #6b7280; font-size: 11px; text-transform: uppercase;">Delivery Address</p>
+                                                <p style="margin: 0; color: #111827; font-size: 13px; font-weight: 600;">
+                                                    ${order.shippingAddress?.address}, ${order.shippingAddress?.city} - ${order.shippingAddress?.postalCode}
+                                                </p>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics — Fast, Secure, Smart</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Order Delivered Successfully
+ */
+exports.deliveryCompletedCustomerTemplate = (order, user) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #065f46; padding: 28px 32px; border-bottom: 3px solid #10b981;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span></h1>
+                                    <p style="margin: 6px 0 0; color: #a7f3d0; font-size: 14px; font-weight: bold;">Order Delivered! 🎉📦</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Your order <strong>#${order._id}</strong> has been successfully delivered. We hope you love your new purchase!
+                                    </p>
+                                    <div style="background-color: #ecfdf5; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid #a7f3d0;">
+                                        <p style="margin: 0; color: #065f46; font-size: 14px; font-weight: bold;">
+                                            Delivered on: ${new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                                        </p>
+                                        <p style="margin: 4px 0 0; color: #047857; font-size: 13px;">
+                                            Your digital tax invoice is always ready to download in your QuickKart account.
+                                        </p>
+                                    </div>
+                                    <p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 1.5;">
+                                        Thank you for choosing QuickKart! If you experience any issues, please visit your account to reach support.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart — Fast & Smart Shopping</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+
+/**
+ * Customer: Delivery Attempt Failed / Reschedule Notice
+ */
+exports.deliveryFailedCustomerTemplate = (order, user, reason, notes) => {
+    return `
+        <!DOCTYPE html>
+        <html>
+        <body style="margin: 0; padding: 0; background: #f5f5f5; font-family: Arial, sans-serif;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="background: #f5f5f5; padding: 24px 0;">
+                <tr>
+                    <td align="center">
+                        <table width="600" cellpadding="0" cellspacing="0" style="background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                            <tr>
+                                <td style="background: #991b1b; padding: 28px 32px; border-bottom: 3px solid #ef4444;">
+                                    <h1 style="margin: 0; color: #ffffff; font-size: 26px;">Quick<span style="color: #eab308;">Kart</span> Logistics</h1>
+                                    <p style="margin: 6px 0 0; color: #fca5a5; font-size: 14px; font-weight: bold;">Delivery Attempt Update ⚠️</p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 32px;">
+                                    <p style="margin: 0 0 12px; color: #111827; font-size: 16px;">Hello <strong>${user?.name || "Customer"}</strong>,</p>
+                                    <p style="margin: 0 0 20px; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                        Our delivery agent attempted to deliver your order <strong>#${order._id}</strong>, but was unable to complete the delivery.
+                                    </p>
+                                    <div style="background-color: #fef2f2; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; border: 1px solid #fecaca;">
+                                        <p style="margin: 0; color: #991b1b; font-size: 14px; font-weight: bold;">
+                                            Reason: ${reason || "Delivery could not be completed"}
+                                        </p>
+                                        ${notes ? `<p style="margin: 4px 0 0; color: #b91c1c; font-size: 13px;">Agent Note: ${notes}</p>` : ""}
+                                    </div>
+                                    <p style="margin: 0; color: #4b5563; font-size: 14px; line-height: 1.6;">
+                                        Don't worry! Your package remains safe. Our logistics support team will contact you or reschedule the delivery attempt on the next business day.
+                                    </p>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="background: #f9fafb; padding: 20px 32px; text-align: center; border-top: 1px solid #f3f4f6;">
+                                    <p style="margin: 0; color: #9ca3af; font-size: 12px;">© QuickKart Logistics Support</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </body>
+        </html>
+    `;
+};
+

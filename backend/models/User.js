@@ -19,6 +19,11 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: true,
         },
+        role: {
+            type: String,
+            enum: ["customer", "admin", "delivery_partner"],
+            default: "customer",
+        },
         isVerified: {
             type: Boolean,
             default: false,
@@ -49,6 +54,13 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.pre("save", async function () {
+    // Keep role and isAdmin synchronized
+    if (this.isAdmin && this.role !== "admin") {
+        this.role = "admin";
+    } else if (this.role === "admin") {
+        this.isAdmin = true;
+    }
+
     if (!this.isModified("password")) return;
 
     if (!this.isNew) {

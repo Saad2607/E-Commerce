@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import API from "../services/api";
 import { showSuccess, showError } from "../utils/toast";
 import PageLayout from "../components/PageLayout";
+import DeliveryTimeline from "../components/DeliveryTimeline";
+import { FaTruck, FaShieldAlt, FaKey, FaChevronDown, FaChevronUp } from "react-icons/fa";
 
 const statusColors = {
     Pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
@@ -23,6 +25,7 @@ const MyOrders = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [downloadingId, setDownloadingId] = useState(null);
+    const [expandedTimelines, setExpandedTimelines] = useState({});
     const navigate = useNavigate();
 
     const fetchOrders = async () => {
@@ -39,6 +42,10 @@ const MyOrders = () => {
     useEffect(() => {
         fetchOrders();
     }, []);
+
+    const toggleTimeline = (id) => {
+        setExpandedTimelines((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
 
     const downloadInvoice = async (orderId) => {
         try {
@@ -121,6 +128,9 @@ const MyOrders = () => {
                     {orders.map((order) => {
                         const currentStep = statusSteps.indexOf(order.status);
                         const isCod = order.paymentMethod === "Cash on Delivery" || order.paymentMethod === "COD";
+                        const isOutForDelivery = order.deliveryStatus === "out_for_delivery" || order.status === "Out for Delivery";
+                        const assignedAgent = order.deliveryPartner?.partnerId;
+                        const isTimelineOpen = Boolean(expandedTimelines[order._id]);
 
                         return (
                             <div
@@ -176,13 +186,35 @@ const MyOrders = () => {
                                         </div>
                                         <div className="p-3 rounded-xl bg-gray-50 dark:bg-[#0b0f17]/80 border border-gray-200 dark:border-gray-800/80">
                                             <p className="text-gray-500 dark:text-gray-400 text-[10px] uppercase tracking-wider font-semibold">
-                                                Destination
+                                                Delivery Partner
                                             </p>
-                                            <p className="font-bold text-gray-900 dark:text-white text-xs truncate mt-1">
-                                                {order.shippingAddress?.address || "Standard Address"}
+                                            <p className="font-bold text-gray-900 dark:text-white text-xs mt-1 flex items-center gap-1.5">
+                                                <FaTruck className="text-amber-500 shrink-0" size={12} />
+                                                <span>
+                                                    {assignedAgent?.fullName
+                                                        ? `${assignedAgent.fullName} (${assignedAgent.vehicleType || "Express"})`
+                                                        : "Standard QuickKart Logistics"}
+                                                </span>
                                             </p>
                                         </div>
                                     </div>
+
+                                    {/* Out for Delivery Customer Banner with OTP Notice */}
+                                    {isOutForDelivery && order.status !== "Delivered" && (
+                                        <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-purple-500/15 via-indigo-500/10 to-amber-500/15 border border-purple-500/30 text-purple-900 dark:text-purple-200 text-xs flex items-start gap-3">
+                                            <div className="w-8 h-8 rounded-lg bg-purple-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+                                                <FaKey size={14} />
+                                            </div>
+                                            <div>
+                                                <p className="font-black text-sm text-purple-950 dark:text-purple-100">
+                                                    Package Out for Delivery Today! 🚚
+                                                </p>
+                                                <p className="mt-1 leading-relaxed text-purple-800 dark:text-purple-300">
+                                                    Your delivery agent is en route. A secure <strong>6-digit Delivery Confirmation Code</strong> has been dispatched to your email address. Please share this OTP with the driver once you receive your parcel.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Status Stepper */}
                                     <div className="pt-2 pb-1">
@@ -224,6 +256,24 @@ const MyOrders = () => {
                                             ))}
                                         </div>
                                     </div>
+
+                                    {/* Toggle Full Timeline */}
+                                    <div className="mt-4 pt-3 border-t border-gray-100 dark:border-gray-800/80 flex justify-end">
+                                        <button
+                                            onClick={() => toggleTimeline(order._id)}
+                                            className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1.5"
+                                        >
+                                            <span>{isTimelineOpen ? "Hide Detailed Tracking" : "Track Delivery Progress"}</span>
+                                            {isTimelineOpen ? <FaChevronUp size={10} /> : <FaChevronDown size={10} />}
+                                        </button>
+                                    </div>
+
+                                    {/* Expanded Timeline Component */}
+                                    {isTimelineOpen && (
+                                        <div className="mt-4 p-4 rounded-xl bg-gray-50 dark:bg-[#111827] border border-gray-200 dark:border-gray-800">
+                                            <DeliveryTimeline order={order} />
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* Order Items */}
